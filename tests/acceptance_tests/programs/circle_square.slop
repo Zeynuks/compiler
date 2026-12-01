@@ -1,0 +1,8 @@
+fun main() {
+    println("Enter radius:");
+    let r: Int = read();
+
+    let area: Int = 3 * r * r;
+
+    println(area);
+}

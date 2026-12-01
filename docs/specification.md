@@ -8,7 +8,9 @@
 
 | Слово | Предназначение              |
 |-------|-----------------------------|
-| fun   | Начинает объявление функции |
+| fun| Начинает объявление функции |
+| let| Объявляет новую переменную|
+| return | Возвращает значение из функции |
 
 Имена встроенных функций (`println`, `read`) лексически являются идентификаторами.
 
@@ -30,6 +32,7 @@
 | %        | Остаток от деления | 2          | левая           |
 | +        | Сложение           | 3          | левая           |
 | -        | Вычитание          | 3          | левая           |
+| =        | Присваивание | 4          | правая|
 
 Особенности:
 
@@ -92,17 +95,36 @@
 Допускаются только программы, которые сводятся к нетерминалу `program`.
 
 ```ebnf
-program = [ separator ] function_declaration [ separator ] end_of_file ;
+program = [ separator ] { function_declaration separator } end_of_file ;
 
 separator = ( ";" | newline ) { ";" | newline } ;
 
-function_declaration = "fun" "main" "(" ")" [ ":" "Unit" ] ( block | "=" expression ) ;
+function_declaration = "fun" identifier "(" [ parameter_list ] ")" [ ":" type_name ] block_or_expression ;
+
+parameter_list = parameter { "," parameter } ;
+
+parameter = identifier ":" type_name ;
+
+type_name = "Int" | "Unit" ;
+
+block_or_expression = block | "=" expression ;
 
 block = "{" statements "}" ;
 
 statements = [ separator ] [ statement { separator statement } [ separator ] ] ;
 
-statement = expression ;
+statement = variable_declaration 
+          | assignment_statement 
+          | return_statement 
+          | expression_statement ;
+
+variable_declaration = "let" identifier ":" type_name "=" expression ;
+
+assignment_statement = identifier "=" expression ;
+
+return_statement = "return" [ expression ] ;
+
+expression_statement = expression ;
 
 expression = additive_expression ;
 
@@ -113,13 +135,22 @@ multiplicative_expression = prefix_unary_expression { ( "*" | "/" | "%" ) prefix
 prefix_unary_expression = { "-" | "+" } primary_expression ;
 
 primary_expression = int_literal
-    | "(" expression ")"
-    | "read" "(" ")"
-    | "println" "(" expression ")" ;
+                   | string_literal
+                   | identifier
+                   | "(" expression ")"
+                   | call_expression ;
+
+call_expression = identifier "(" [ argument_list ] ")" ;
+
+argument_list = expression { "," expression } ;
 
 newline = ? перевод строки, являющийся разделителем ? ;
 
 end_of_file = ? признак конца файла ? ;
 
 int_literal = ? определён в лексике ? ;
+
+string_literal = '"' { character | escape_sequence } '"' ;
+
+identifier = ? последовательность букв, цифр и _, начинающаяся с буквы или _ ? ;
 ```
