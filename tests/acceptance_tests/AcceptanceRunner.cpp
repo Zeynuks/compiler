@@ -39,7 +39,7 @@ using Program = std::vector<vm::Instruction>;
 	return outputStream.str();
 }
 
-TEST_CASE("Acceptance tests from files", "[acceptance]")
+TEST_CASE("Acceptance tests for parser", "[Acceptance]")
 {
 	const fs::path testDir = fs::path(__FILE__).parent_path() / "programs";
 
