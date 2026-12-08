@@ -14,13 +14,6 @@
 namespace fs = std::filesystem;
 using Program = std::vector<vm::Instruction>;
 
-[[nodiscard]] static std::string ReadFile(const fs::path& path)
-{
-	std::ifstream file(path);
-	REQUIRE(file.is_open());
-	return { std::istreambuf_iterator(file), std::istreambuf_iterator<char>() };
-}
-
 [[nodiscard]] static fs::path ReplaceExtension(fs::path path, const std::string& extension)
 {
 	path.replace_extension(extension);
@@ -33,7 +26,7 @@ using Program = std::vector<vm::Instruction>;
 	std::ostringstream outputStream;
 	if (fs::exists(inputFile))
 	{
-		inputStream.str(ReadFile(inputFile));
+		inputStream.str(lex::ReadSourceFile(inputFile));
 	}
 
 	std::string const source = lex::ReadSourceFile(slopFile.string());
@@ -75,7 +68,7 @@ TEST_CASE("Acceptance tests from files", "[acceptance]")
 					}
 
 					REQUIRE(fs::exists(stdoutFile));
-					std::string expectedOutput = ReadFile(stdoutFile);
+					std::string expectedOutput = lex::ReadSourceFile(stdoutFile);
 					REQUIRE(result == expectedOutput);
 				}
 				catch (const std::exception& e)
@@ -85,7 +78,7 @@ TEST_CASE("Acceptance tests from files", "[acceptance]")
 						FAIL(std::string("Программа должна была завершиться успешно но возникла следующая ошибка\n") + e.what());
 					}
 
-					std::string const expectedError = ReadFile(errorFile);
+					std::string const expectedError = lex::ReadSourceFile(errorFile);
 					REQUIRE_THAT(e.what(), Catch::Matchers::ContainsSubstring(expectedError));
 				}
 			}
