@@ -1,5 +1,4 @@
-#ifndef LEX_TOKEN_H
-#define LEX_TOKEN_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -32,5 +31,3 @@ struct Token
 };
 
 } // namespace lex
-
-#endif // LEX_TOKEN_H

@@ -1,5 +1,4 @@
-#ifndef PARSE_PARSER_H
-#define PARSE_PARSER_H
+#pragma once
 
 #include <cstddef>
 #include <cstdint>
@@ -30,6 +29,12 @@ private:
 		Unit,
 	};
 
+	enum class BuiltinFunction : std::uint8_t
+	{
+		Read,
+		Println,
+	};
+
 	void ParseFunctionDeclaration();
 	void ParseBlock();
 	void ParseStatements();
@@ -40,9 +45,10 @@ private:
 	ExpressionType ParsePrefixUnaryExpression();
 	ExpressionType ParsePostfixUnaryExpression();
 	ExpressionType ParsePrimaryExpression();
-	ExpressionType ParseCallSuffix(std::string_view name);
+	ExpressionType ParseCallSuffix(BuiltinFunction function);
 	bool ParseSeparator();
 
+	static std::string_view GetBuiltinFunctionName(BuiltinFunction function);
 	void RequireInteger(ExpressionType type) const;
 	void Advance();
 	bool Accept(lex::TokenType type);
@@ -60,5 +66,3 @@ private:
 };
 
 } // namespace parse
-
-#endif // PARSE_PARSER_H
