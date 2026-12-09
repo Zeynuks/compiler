@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <initializer_list>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -185,13 +186,16 @@ Parser::ExpressionType Parser::ParsePostfixUnaryExpression()
 		return ParsePrimaryExpression();
 	}
 
-	const auto name = std::get<std::string>(m_token.value);
-	if (name != "read" && name != "println")
+	const auto& name = std::get<std::string>(m_token.value);
+	for (const auto function : { BuiltinFunction::Read, BuiltinFunction::Println })
 	{
-		Fail(std::format("Unknown function '{}'", name));
+		if (name == GetBuiltinFunctionName(function))
+		{
+			Advance();
+			return ParseCallSuffix(function);
+		}
 	}
-	Advance();
-	return ParseCallSuffix(name);
+	Fail(std::format("Unknown function '{}'", name));
 }
 
 // Разбирает целый литерал и выражение в скобках из правила primary_expression.
@@ -219,7 +223,7 @@ Parser::ExpressionType Parser::ParsePrimaryExpression()
 // Разбирает правило `call_suffix = "(" [ expression { "," expression } ] ")" ;`.
 // Проверяет число и тип аргументов встроенной функции.
 // NOLINTNEXTLINE(misc-no-recursion)
-Parser::ExpressionType Parser::ParseCallSuffix(std::string_view name)
+Parser::ExpressionType Parser::ParseCallSuffix(BuiltinFunction function)
 {
 	Match(TokenType::LeftParen);
 	std::size_t argumentCount = 0;
@@ -229,12 +233,12 @@ Parser::ExpressionType Parser::ParseCallSuffix(std::string_view name)
 		++argumentCount;
 	}
 
-	const bool isPrintln = name == "println";
+	const bool isPrintln = function == BuiltinFunction::Println;
 	const std::size_t expectedCount = isPrintln ? 1 : 0;
 	Expect(TokenType::RightParen);
 	if (argumentCount != expectedCount)
 	{
-		Fail(std::format("Expected {} argument for '{}', got {}", expectedCount, name, argumentCount));
+		Fail(std::format("Expected {} argument for '{}', got {}", expectedCount, GetBuiltinFunctionName(function), argumentCount));
 	}
 	Advance();
 	if (isPrintln)
@@ -245,6 +249,19 @@ Parser::ExpressionType Parser::ParseCallSuffix(std::string_view name)
 
 	m_program.emplace_back(vm::op::Read{});
 	return ExpressionType::Int;
+}
+
+// Возвращает имя встроенной функции в исходном коде.
+std::string_view Parser::GetBuiltinFunctionName(BuiltinFunction function)
+{
+	switch (function)
+	{
+	case BuiltinFunction::Read:
+		return "read";
+	case BuiltinFunction::Println:
+		return "println";
+	}
+	std::unreachable();
 }
 
 // Проверяет, что выражение имеет тип Int.

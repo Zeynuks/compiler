@@ -1,5 +1,4 @@
-#ifndef LEX_SOURCELOCATION_H
-#define LEX_SOURCELOCATION_H
+#pragma once
 
 #include <cstddef>
 
@@ -19,5 +18,3 @@ struct SourceLocation
 };
 
 } // namespace lex
-
-#endif // LEX_SOURCELOCATION_H

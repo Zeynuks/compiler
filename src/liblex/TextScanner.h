@@ -1,5 +1,4 @@
-#ifndef LEX_TEXTSCANNER_H
-#define LEX_TEXTSCANNER_H
+#pragma once
 
 #include <cstddef>
 #include <string>
@@ -42,5 +41,3 @@ private:
 };
 
 } // namespace lex
-
-#endif // LEX_TEXTSCANNER_H
