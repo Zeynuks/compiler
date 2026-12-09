@@ -36,7 +36,11 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 # Подключаем каталоги модулей этого проекта.
 add_subdirectory(src/liblex)
 add_subdirectory(src/libvm)
+add_subdirectory(src/libast)
 add_subdirectory(src/libparse)
+add_subdirectory(src/libtypes)
+add_subdirectory(src/libcodegen)
+add_subdirectory(src/libpipeline)
 add_subdirectory(src/compiler)
 
 # Подключаем каталоги тестов этого проекта.

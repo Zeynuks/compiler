@@ -18,4 +18,4 @@ custom_enable_strict_warnings(libparse)
 custom_enable_clang_tidy(libparse)
 custom_enable_coverage(libparse)
 
-target_link_libraries(libparse PUBLIC libvm liblex)
+target_link_libraries(libparse PUBLIC libast liblex)

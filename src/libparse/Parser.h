@@ -1,55 +1,48 @@
 #pragma once
 
 #include <cstddef>
-#include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
 
-#include "libvm/Instruction.h"
 #include "liblex/Lexer.h"
+#include "libast/Program.h"
 #include "liblex/Token.h"
+
+#include "libast/builtins/BuiltinFunction.h"
+#include "libast/declarations/FunctionDeclaration.h"
+#include "libast/expressions/Expression.h"
+#include "libast/statements/BlockStatement.h"
+#include "libast/statements/Statement.h"
 
 namespace parse
 {
 
-// Разбирает исходный текст и формирует инструкции виртуальной машины.
+// Разбирает исходный текст и строит абстрактное синтаксическое дерево программы.
 class Parser
 {
 public:
 	explicit Parser(std::string source);
 
 	// При первой лексической или синтаксической ошибке бросает std::runtime_error.
-	std::vector<vm::Instruction> ParseProgram();
+	std::unique_ptr<ast::Program> ParseProgram();
 
 private:
-	enum class ExpressionType : std::uint8_t
-	{
-		Int,
-		Unit,
-	};
-
-	enum class BuiltinFunction : std::uint8_t
-	{
-		Read,
-		Println,
-	};
-
-	void ParseFunctionDeclaration();
-	void ParseBlock();
-	void ParseStatements();
-	void ParseStatement();
-	ExpressionType ParseExpression();
-	ExpressionType ParseAdditiveExpression();
-	ExpressionType ParseMultiplicativeExpression();
-	ExpressionType ParsePrefixUnaryExpression();
-	ExpressionType ParsePostfixUnaryExpression();
-	ExpressionType ParsePrimaryExpression();
-	ExpressionType ParseCallSuffix(BuiltinFunction function);
+	std::unique_ptr<ast::FunctionDeclaration> ParseFunctionDeclaration();
+	std::unique_ptr<ast::BlockStatement> ParseBlock();
+	std::vector<std::unique_ptr<ast::Statement>> ParseStatements();
+	std::unique_ptr<ast::Statement> ParseStatement();
+	std::unique_ptr<ast::Expression> ParseExpression();
+	std::unique_ptr<ast::Expression> ParseAdditiveExpression();
+	std::unique_ptr<ast::Expression> ParseMultiplicativeExpression();
+	std::unique_ptr<ast::Expression> ParsePrefixUnaryExpression();
+	std::unique_ptr<ast::Expression> ParsePostfixUnaryExpression();
+	std::unique_ptr<ast::Expression> ParsePrimaryExpression();
+	std::unique_ptr<ast::Expression> ParseCallSuffix(const ast::BuiltinFunction& function);
 	bool ParseSeparator();
 
-	static std::string_view GetBuiltinFunctionName(BuiltinFunction function);
-	void RequireInteger(ExpressionType type) const;
+	void RequireInteger(const ast::Expression& expression) const;
 	void Advance();
 	bool Accept(lex::TokenType type);
 	void Expect(lex::TokenType type, std::string_view description) const;
@@ -61,7 +54,6 @@ private:
 
 	lex::Lexer m_lexer;
 	lex::Token m_token;
-	std::vector<vm::Instruction> m_program;
 	std::size_t m_expressionDepth = 0;
 };
 
