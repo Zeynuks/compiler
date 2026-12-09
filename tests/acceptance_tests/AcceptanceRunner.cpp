@@ -14,13 +14,6 @@
 namespace fs = std::filesystem;
 using Program = std::vector<vm::Instruction>;
 
-[[nodiscard]] static std::string ReadFile(const fs::path& path)
-{
-	std::ifstream file(path);
-	REQUIRE(file.is_open());
-	return { std::istreambuf_iterator(file), std::istreambuf_iterator<char>() };
-}
-
 [[nodiscard]] static fs::path ReplaceExtension(fs::path path, const std::string& extension)
 {
 	path.replace_extension(extension);
@@ -33,12 +26,12 @@ using Program = std::vector<vm::Instruction>;
 	std::ostringstream outputStream;
 	if (fs::exists(inputFile))
 	{
-		inputStream.str(ReadFile(inputFile));
+		inputStream.str(lex::ReadSourceFile(inputFile));
 	}
 
-	std::string const source = lex::ReadSourceFile(slopFile.string());
+	const std::string source = lex::ReadSourceFile(slopFile.string());
 	parse::Parser parser(source);
-	Program const program = parser.ParseProgram();
+	const Program program = parser.ParseProgram();
 
 	vm::VirtualMachine machine(program, inputStream, outputStream);
 	machine.Run();
@@ -46,9 +39,9 @@ using Program = std::vector<vm::Instruction>;
 	return outputStream.str();
 }
 
-TEST_CASE("Acceptance tests from files", "[acceptance]")
+TEST_CASE("Acceptance tests for parser", "[Acceptance]")
 {
-	fs::path const testDir = fs::path(__FILE__).parent_path() / "programs";
+	const fs::path testDir = fs::path(__FILE__).parent_path() / "programs";
 
 	REQUIRE(fs::exists(testDir));
 	REQUIRE(fs::is_directory(testDir));
@@ -58,12 +51,12 @@ TEST_CASE("Acceptance tests from files", "[acceptance]")
 		if (entry.is_regular_file() && entry.path().extension() == ".slop")
 		{
 			const fs::path& slopFile = entry.path();
-			fs::path const stdoutFile = ReplaceExtension(slopFile, ".stdout");
-			fs::path const errorFile = ReplaceExtension(slopFile, ".stderr");
-			fs::path const stdinFile = ReplaceExtension(slopFile, ".stdin");
+			const fs::path stdoutFile = ReplaceExtension(slopFile, ".stdout");
+			const fs::path errorFile = ReplaceExtension(slopFile, ".stderr");
+			const fs::path stdinFile = ReplaceExtension(slopFile, ".stdin");
 
-			bool const expectError = fs::exists(errorFile);
-			std::string const testName = slopFile.stem().string();
+			const bool expectError = fs::exists(errorFile);
+			const std::string testName = slopFile.stem().string();
 			DYNAMIC_SECTION("Test case: " << testName)
 			{
 				try
@@ -75,7 +68,7 @@ TEST_CASE("Acceptance tests from files", "[acceptance]")
 					}
 
 					REQUIRE(fs::exists(stdoutFile));
-					std::string expectedOutput = ReadFile(stdoutFile);
+					std::string expectedOutput = lex::ReadSourceFile(stdoutFile);
 					REQUIRE(result == expectedOutput);
 				}
 				catch (const std::exception& e)
@@ -85,7 +78,7 @@ TEST_CASE("Acceptance tests from files", "[acceptance]")
 						FAIL(std::string("Программа должна была завершиться успешно но возникла следующая ошибка\n") + e.what());
 					}
 
-					std::string const expectedError = ReadFile(errorFile);
+					const std::string expectedError = lex::ReadSourceFile(errorFile);
 					REQUIRE_THAT(e.what(), Catch::Matchers::ContainsSubstring(expectedError));
 				}
 			}
