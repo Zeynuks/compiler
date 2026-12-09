@@ -1,5 +1,4 @@
-#ifndef LEX_LEXER_H
-#define LEX_LEXER_H
+#pragma once
 
 #include <cstdint>
 #include <optional>
@@ -87,5 +86,3 @@ private:
 };
 
 } // namespace lex
-
-#endif // LEX_LEXER_H

@@ -1,5 +1,4 @@
-#ifndef LEX_SOURCEFILE_H
-#define LEX_SOURCEFILE_H
+#pragma once
 
 #include <filesystem>
 #include <string>
@@ -14,5 +13,3 @@ namespace lex
 std::string ReadSourceFile(const std::filesystem::path& path);
 
 } // namespace lex
-
-#endif // LEX_SOURCEFILE_H

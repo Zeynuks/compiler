@@ -1,5 +1,4 @@
-#ifndef LEX_CHARCLASS_H
-#define LEX_CHARCLASS_H
+#pragma once
 
 namespace lex
 {
@@ -64,5 +63,3 @@ inline bool IsUtf8ContinuationByte(char ch)
 }
 
 } // namespace lex
-
-#endif // LEX_CHARCLASS_H
