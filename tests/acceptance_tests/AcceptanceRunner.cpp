@@ -8,11 +8,10 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "liblex/SourceFile.h"
-#include "libparse/Parser.h"
+#include "libpipeline/Pipeline.h"
 #include "libvm/VirtualMachine.h"
 
 namespace fs = std::filesystem;
-using Program = std::vector<vm::Instruction>;
 
 [[nodiscard]] static fs::path ReplaceExtension(fs::path path, const std::string& extension)
 {
@@ -30,8 +29,7 @@ using Program = std::vector<vm::Instruction>;
 	}
 
 	const std::string source = lex::ReadSourceFile(slopFile.string());
-	parse::Parser parser(source);
-	const Program program = parser.ParseProgram();
+	const auto program = pipeline::Compile(source);
 
 	vm::VirtualMachine machine(program, inputStream, outputStream);
 	machine.Run();

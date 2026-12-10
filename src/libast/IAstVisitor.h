@@ -1,0 +1,37 @@
+#pragma once
+
+namespace ast
+{
+
+class Program;
+class FunctionDeclaration;
+class ParameterDeclaration;
+class BlockStatement;
+class ExpressionStatement;
+class LiteralExpression;
+class FunctionCallExpression;
+class BinaryOperationExpression;
+class UnaryMinusExpression;
+
+class IAstVisitor
+{
+public:
+	IAstVisitor() = default;
+	IAstVisitor(const IAstVisitor&) = delete;
+	IAstVisitor& operator=(const IAstVisitor&) = delete;
+	IAstVisitor(IAstVisitor&&) = delete;
+	IAstVisitor& operator=(IAstVisitor&&) = delete;
+	virtual ~IAstVisitor() = default;
+
+	virtual void Visit(Program& p) = 0;
+	virtual void Visit(FunctionDeclaration& d) = 0;
+	virtual void Visit(ParameterDeclaration& d) = 0;
+	virtual void Visit(BlockStatement& s) = 0;
+	virtual void Visit(ExpressionStatement& s) = 0;
+	virtual void Visit(LiteralExpression& e) = 0;
+	virtual void Visit(FunctionCallExpression& e) = 0;
+	virtual void Visit(BinaryOperationExpression& e) = 0;
+	virtual void Visit(UnaryMinusExpression& e) = 0;
+};
+
+} // namespace ast

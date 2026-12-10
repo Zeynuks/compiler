@@ -3,10 +3,19 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <initializer_list>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <utility>
+
+#include "libtypes/ValueType.h"
+
+#include "libast/builtins/BuiltinFunctions.h"
+#include "libast/expressions/BinaryOperationExpression.h"
+#include "libast/expressions/FunctionCallExpression.h"
+#include "libast/expressions/LiteralExpression.h"
+#include "libast/expressions/UnaryMinusExpression.h"
+#include "libast/statements/ExpressionStatement.h"
 
 namespace parse
 {
@@ -15,6 +24,15 @@ namespace
 
 using lex::TokenType;
 constexpr std::size_t MAX_EXPRESSION_DEPTH = 512;
+
+// Создаёт узел выражения и сразу устанавливает ему тип Int.
+template <class T, class... Args>
+std::unique_ptr<ast::Expression> MakeIntExpression(Args&&... args)
+{
+	auto expression = std::make_unique<T>(std::forward<Args>(args)...);
+	expression->InitResultType(types::ValueType::GetInt());
+	return expression;
+}
 
 } // namespace
 
@@ -27,129 +45,144 @@ Parser::Parser(std::string source)
 
 // Разбирает правило `program = [ separator ] [ top_level_declaration { separator top_level_declaration } [ separator ] ] end_of_file ;`.
 // В этой итерации программа состоит из одного объявления функции main.
-std::vector<vm::Instruction> Parser::ParseProgram()
+std::unique_ptr<ast::Program> Parser::ParseProgram()
 {
 	ParseSeparator();
-	ParseFunctionDeclaration();
+	std::vector<std::unique_ptr<ast::Declaration>> declarations;
+	declarations.push_back(ParseFunctionDeclaration());
 	ParseSeparator();
 	Expect(TokenType::EndOfFile);
-	m_program.emplace_back(vm::op::Halt{});
-	return std::move(m_program);
+	return std::make_unique<ast::Program>(std::move(declarations));
 }
 
 // Разбирает правило `function_declaration = "fun" identifier "(" [ parameter { "," parameter } ] ")" [ ":" type ] ( block | "=" expression ) ;`.
 // Для main поддерживается пустой список параметров и необязательный тип Unit.
-void Parser::ParseFunctionDeclaration()
+std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 {
 	Match(TokenType::Fun);
 	MatchIdentifier("main");
 	Match(TokenType::LeftParen);
 	Match(TokenType::RightParen);
+	std::string typeName;
 	if (Accept(TokenType::Colon))
 	{
 		Match(TokenType::UnitType);
+		typeName = "Unit";
 	}
+
+	std::unique_ptr<ast::Statement> body;
+	auto resultType = types::ValueType::GetUnit();
 	if (Accept(TokenType::Assign))
 	{
-		ParseExpression();
-		return;
+		auto expression = ParseExpression();
+		if (typeName.empty())
+		{
+			resultType = expression->ResultType();
+		}
+		body = std::make_unique<ast::ExpressionStatement>(std::move(expression));
 	}
-	ParseBlock();
+	else
+	{
+		body = ParseBlock();
+	}
+
+	auto function = std::make_unique<ast::FunctionDeclaration>("main", typeName, std::vector<std::unique_ptr<ast::ParameterDeclaration>>{}, std::move(body));
+	function->InitResultType(resultType);
+	return function;
 }
 
 // Разбирает правило `block = "{" statements "}" ;`.
-void Parser::ParseBlock()
+std::unique_ptr<ast::BlockStatement> Parser::ParseBlock()
 {
 	Match(TokenType::LeftBrace);
-	ParseStatements();
+	auto statements = ParseStatements();
 	Match(TokenType::RightBrace);
+	return std::make_unique<ast::BlockStatement>(std::move(statements));
 }
 
 // Разбирает правило `statements = [ separator ] [ statement { separator statement } [ separator ] ] ;`.
-void Parser::ParseStatements()
+std::vector<std::unique_ptr<ast::Statement>> Parser::ParseStatements()
 {
+	std::vector<std::unique_ptr<ast::Statement>> statements;
 	ParseSeparator();
 	while (m_token.type != TokenType::RightBrace)
 	{
-		ParseStatement();
+		statements.push_back(ParseStatement());
 		if (!ParseSeparator())
 		{
 			Expect(TokenType::RightBrace, "a separator or RightBrace");
 		}
 	}
+	return statements;
 }
 
 // Разбирает правило `statement = property_declaration | control_structure_body ;`.
 // Из вариантов control_structure_body поддерживается выражение.
-void Parser::ParseStatement()
+std::unique_ptr<ast::Statement> Parser::ParseStatement()
 {
-	ParseExpression();
+	return std::make_unique<ast::ExpressionStatement>(ParseExpression());
 }
 
 // Разбирает правило `expression = disjunction ;`.
 // Для арифметических выражений рекурсивный спуск сразу переходит к additive_expression.
 // NOLINTNEXTLINE(misc-no-recursion)
-Parser::ExpressionType Parser::ParseExpression()
+std::unique_ptr<ast::Expression> Parser::ParseExpression()
 {
 	return ParseAdditiveExpression();
 }
 
 // Разбирает правило `additive_expression = multiplicative_expression { ( "+" | "-" ) multiplicative_expression } ;`.
 // NOLINTNEXTLINE(misc-no-recursion)
-Parser::ExpressionType Parser::ParseAdditiveExpression()
+std::unique_ptr<ast::Expression> Parser::ParseAdditiveExpression()
 {
-	const auto type = ParseMultiplicativeExpression();
+	auto left = ParseMultiplicativeExpression();
 	while (m_token.type == TokenType::Plus || m_token.type == TokenType::Minus)
 	{
-		RequireInteger(type);
-		const auto operation = m_token.type;
+		RequireInteger(*left);
+		const auto operation = m_token.type == TokenType::Plus ? ast::BinaryOperation::Add : ast::BinaryOperation::Subtract;
 		Advance();
-		RequireInteger(ParseMultiplicativeExpression());
-		if (operation == TokenType::Plus)
-		{
-			m_program.emplace_back(vm::op::Add{});
-		}
-		else
-		{
-			m_program.emplace_back(vm::op::Subtract{});
-		}
+		auto right = ParseMultiplicativeExpression();
+		RequireInteger(*right);
+		left = MakeIntExpression<ast::BinaryOperationExpression>(std::move(left), operation, std::move(right));
 	}
-	return type;
+	return left;
 }
 
 // Разбирает правило `multiplicative_expression = prefix_unary_expression { ( "*" | "/" | "%" ) prefix_unary_expression } ;`.
 // NOLINTNEXTLINE(misc-no-recursion)
-Parser::ExpressionType Parser::ParseMultiplicativeExpression()
+std::unique_ptr<ast::Expression> Parser::ParseMultiplicativeExpression()
 {
-	const auto type = ParsePrefixUnaryExpression();
+	auto left = ParsePrefixUnaryExpression();
 	while (true)
 	{
-		vm::Instruction instruction;
+		ast::BinaryOperation operation{};
 		switch (m_token.type)
 		{
 		case TokenType::Multiply:
-			instruction = vm::op::Multiply{};
+			operation = ast::BinaryOperation::Multiply;
 			break;
 		case TokenType::Divide:
-			instruction = vm::op::Divide{};
+			operation = ast::BinaryOperation::Divide;
 			break;
 		case TokenType::Modulo:
-			instruction = vm::op::Remainder{};
+			operation = ast::BinaryOperation::Remainder;
 			break;
 		default:
-			return type;
+			return left;
 		}
-		RequireInteger(type);
+		RequireInteger(*left);
 		Advance();
-		RequireInteger(ParsePrefixUnaryExpression());
-		m_program.push_back(instruction);
+		auto right = ParsePrefixUnaryExpression();
+		RequireInteger(*right);
+		left = MakeIntExpression<ast::BinaryOperationExpression>(std::move(left), operation, std::move(right));
 	}
 }
 
 // Разбирает правило `prefix_unary_expression = { "-" | "+" | "!" } postfix_unary_expression ;`.
 // В этой итерации поддерживаются унарные плюс и минус.
+// Унарный плюс не меняет значение, поэтому в AST для него нет отдельного узла.
 // NOLINTNEXTLINE(misc-no-recursion)
-Parser::ExpressionType Parser::ParsePrefixUnaryExpression()
+std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression()
 {
 	if (m_expressionDepth == MAX_EXPRESSION_DEPTH)
 	{
@@ -157,63 +190,64 @@ Parser::ExpressionType Parser::ParsePrefixUnaryExpression()
 	}
 	++m_expressionDepth;
 
-	auto type = ExpressionType::Int;
+	std::unique_ptr<ast::Expression> result;
 	if (Accept(TokenType::Plus))
 	{
-		RequireInteger(ParsePrefixUnaryExpression());
+		result = ParsePrefixUnaryExpression();
+		RequireInteger(*result);
 	}
 	else if (Accept(TokenType::Minus))
 	{
-		RequireInteger(ParsePrefixUnaryExpression());
-		m_program.emplace_back(vm::op::Negate{});
+		auto operand = ParsePrefixUnaryExpression();
+		RequireInteger(*operand);
+		result = MakeIntExpression<ast::UnaryMinusExpression>(std::move(operand));
 	}
 	else
 	{
-		type = ParsePostfixUnaryExpression();
+		result = ParsePostfixUnaryExpression();
 	}
 
 	--m_expressionDepth;
-	return type;
+	return result;
 }
 
 // Разбирает правило `postfix_unary_expression = primary_expression { member_access | indexing_suffix | call_suffix } ;`.
 // Из постфиксных операций поддерживается вызов функции read или println по имени.
 // NOLINTNEXTLINE(misc-no-recursion)
-Parser::ExpressionType Parser::ParsePostfixUnaryExpression()
+std::unique_ptr<ast::Expression> Parser::ParsePostfixUnaryExpression()
 {
 	if (m_token.type != TokenType::Identifier)
 	{
 		return ParsePrimaryExpression();
 	}
 
-	const auto& name = std::get<std::string>(m_token.value);
-	for (const auto function : { BuiltinFunction::Read, BuiltinFunction::Println })
+	const auto name = std::get<std::string>(m_token.value);
+	const auto* function = ast::FindBuiltinFunction(name);
+	if (function == nullptr)
 	{
-		if (name == GetBuiltinFunctionName(function))
-		{
-			Advance();
-			return ParseCallSuffix(function);
-		}
+		Fail(std::format("Unknown function '{}'", name));
 	}
-	Fail(std::format("Unknown function '{}'", name));
+	Advance();
+	return ParseCallSuffix(*function);
 }
 
 // Разбирает целый литерал и выражение в скобках из правила primary_expression.
 // Вариант identifier обрабатывается в ParsePostfixUnaryExpression.
 // NOLINTNEXTLINE(misc-no-recursion)
-Parser::ExpressionType Parser::ParsePrimaryExpression()
+std::unique_ptr<ast::Expression> Parser::ParsePrimaryExpression()
 {
 	switch (m_token.type)
 	{
-	case TokenType::IntLiteral:
-		m_program.emplace_back(vm::op::Push{ .value = std::get<std::int32_t>(m_token.value) });
+	case TokenType::IntLiteral: {
+		auto literal = MakeIntExpression<ast::LiteralExpression>(std::get<std::int32_t>(m_token.value));
 		Advance();
-		return ExpressionType::Int;
+		return literal;
+	}
 	case TokenType::LeftParen: {
 		Advance();
-		const auto type = ParseExpression();
+		auto expression = ParseExpression();
 		Match(TokenType::RightParen);
-		return type;
+		return expression;
 	}
 	default:
 		Unexpected("an integer expression");
@@ -223,51 +257,33 @@ Parser::ExpressionType Parser::ParsePrimaryExpression()
 // Разбирает правило `call_suffix = "(" [ expression { "," expression } ] ")" ;`.
 // Проверяет число и тип аргументов встроенной функции.
 // NOLINTNEXTLINE(misc-no-recursion)
-Parser::ExpressionType Parser::ParseCallSuffix(BuiltinFunction function)
+std::unique_ptr<ast::Expression> Parser::ParseCallSuffix(const ast::BuiltinFunction& function)
 {
 	Match(TokenType::LeftParen);
-	std::size_t argumentCount = 0;
+	std::vector<std::unique_ptr<ast::Expression>> arguments;
 	for (bool hasArgument = m_token.type != TokenType::RightParen; hasArgument; hasArgument = Accept(TokenType::Comma))
 	{
-		RequireInteger(ParseExpression());
-		++argumentCount;
+		arguments.push_back(ParseExpression());
+		RequireInteger(*arguments.back());
 	}
 
-	const bool isPrintln = function == BuiltinFunction::Println;
-	const std::size_t expectedCount = isPrintln ? 1 : 0;
 	Expect(TokenType::RightParen);
-	if (argumentCount != expectedCount)
+	if (arguments.size() != function.ParameterCount())
 	{
-		Fail(std::format("Expected {} argument for '{}', got {}", expectedCount, GetBuiltinFunctionName(function), argumentCount));
+		Fail(std::format("Expected {} argument for '{}', got {}", function.ParameterCount(), function.Name(), arguments.size()));
 	}
 	Advance();
-	if (isPrintln)
-	{
-		m_program.emplace_back(vm::op::Println{});
-		return ExpressionType::Unit;
-	}
 
-	m_program.emplace_back(vm::op::Read{});
-	return ExpressionType::Int;
-}
-
-// Возвращает имя встроенной функции в исходном коде.
-std::string_view Parser::GetBuiltinFunctionName(BuiltinFunction function)
-{
-	switch (function)
-	{
-	case BuiltinFunction::Read:
-		return "read";
-	case BuiltinFunction::Println:
-		return "println";
-	}
-	std::unreachable();
+	auto call = std::make_unique<ast::FunctionCallExpression>(function.Name(), std::move(arguments));
+	call->InitFunction(function);
+	call->InitResultType(function.ResultType());
+	return call;
 }
 
 // Проверяет, что выражение имеет тип Int.
-void Parser::RequireInteger(ExpressionType type) const
+void Parser::RequireInteger(const ast::Expression& expression) const
 {
-	if (type != ExpressionType::Int)
+	if (!expression.ResultType().IsInt())
 	{
 		Fail("Expected an Int operand");
 	}
