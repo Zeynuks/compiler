@@ -1,5 +1,3 @@
-include_directories(../../src/)
-
 add_executable(
     acceptance_tests
 

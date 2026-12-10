@@ -5,9 +5,9 @@
 #include <span>
 #include <stdexcept>
 
-#include "Parser.h"
-#include "SourceFile.h"
-#include "VirtualMachine.h"
+#include "libparse/Parser.h"
+#include "liblex/SourceFile.h"
+#include "libvm/VirtualMachine.h"
 
 int main(int argc, char** argv)
 {

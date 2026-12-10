@@ -6,7 +6,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "SourceFile.h"
+#include "liblex/SourceFile.h"
 
 using namespace lex;
 

@@ -6,9 +6,9 @@
 #include <string_view>
 #include <vector>
 
-#include "Instruction.h"
-#include "Lexer.h"
-#include "Token.h"
+#include "libvm/Instruction.h"
+#include "liblex/Lexer.h"
+#include "liblex/Token.h"
 
 namespace parse
 {
