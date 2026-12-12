@@ -8,14 +8,16 @@
 #include <string_view>
 #include <utility>
 
-#include "libtypes/ValueType.h"
-
 #include "libast/builtins/BuiltinFunctions.h"
 #include "libast/expressions/BinaryOperationExpression.h"
 #include "libast/expressions/FunctionCallExpression.h"
 #include "libast/expressions/LiteralExpression.h"
 #include "libast/expressions/UnaryMinusExpression.h"
+#include "libast/expressions/VariableExpression.h"
+#include "libast/statements/AssignmentStatement.h"
 #include "libast/statements/ExpressionStatement.h"
+#include "libast/statements/ReturnStatement.h"
+#include "libtypes/ValueType.h"
 
 namespace parse
 {
@@ -43,50 +45,124 @@ Parser::Parser(std::string source)
 	Advance();
 }
 
-// Разбирает правило `program = [ separator ] [ top_level_declaration { separator top_level_declaration } [ separator ] ] end_of_file ;`.
-// В этой итерации программа состоит из одного объявления функции main.
+// Разбирает последовательность объявлений верхнего уровня.
+// Программа должна содержать функцию main.
 std::unique_ptr<ast::Program> Parser::ParseProgram()
 {
 	ParseSeparator();
+
 	std::vector<std::unique_ptr<ast::Declaration>> declarations;
-	declarations.push_back(ParseFunctionDeclaration());
-	ParseSeparator();
-	Expect(TokenType::EndOfFile);
+	bool hasMain = false;
+
+	while (m_token.type != TokenType::EndOfFile)
+	{
+		if (m_token.type == TokenType::Val || m_token.type == TokenType::Var)
+		{
+			declarations.push_back(ParsePropertyDeclaration());
+		}
+		else if (m_token.type == TokenType::Fun)
+		{
+			auto function = ParseFunctionDeclaration();
+			if (m_functions.contains(function->Name()))
+			{
+				Fail(std::format("Function '{}' is already declared", function->Name()));
+			}
+
+			m_functions.emplace(function->Name(), function.get());
+
+			if (function->Name() == "main")
+			{
+				if (hasMain)
+					Fail("Duplicate main function");
+
+				hasMain = true;
+			}
+
+			declarations.push_back(std::move(function));
+		}
+		else
+		{
+			Unexpected("a top-level declaration");
+		}
+
+		if (m_token.type != TokenType::EndOfFile && !ParseSeparator())
+			Unexpected("a separator or EndOfFile");
+	}
+
+	if (!hasMain)
+		Fail("Missing main function");
+
 	return std::make_unique<ast::Program>(std::move(declarations));
 }
 
-// Разбирает правило `function_declaration = "fun" identifier "(" [ parameter { "," parameter } ] ")" [ ":" type ] ( block | "=" expression ) ;`.
-// Для main поддерживается пустой список параметров и необязательный тип Unit.
+// Разбирает объявление функции с параметрами и необязательным типом результата.
 std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 {
 	Match(TokenType::Fun);
-	MatchIdentifier("main");
+
+	Expect(TokenType::Identifier);
+	const auto name = std::get<std::string>(m_token.value);
+	Advance();
+
 	Match(TokenType::LeftParen);
+
+	std::vector<std::unique_ptr<ast::ParameterDeclaration>> parameters;
+
+	if (m_token.type != TokenType::RightParen)
+	{
+		parameters.push_back(ParseParameterDeclaration());
+
+		while (Accept(TokenType::Comma))
+		{
+			parameters.push_back(ParseParameterDeclaration());
+		}
+	}
+
 	Match(TokenType::RightParen);
+
 	std::string typeName;
+	auto resultType = types::ValueType::GetUnit();
+
 	if (Accept(TokenType::Colon))
 	{
-		Match(TokenType::UnitType);
-		typeName = "Unit";
+		if (Accept(TokenType::IntType))
+		{
+			typeName = "Int";
+			resultType = types::ValueType::GetInt();
+		}
+		else if (Accept(TokenType::UnitType))
+		{
+			typeName = "Unit";
+		}
+		else
+		{
+			Unexpected("Int or Unit");
+		}
 	}
 
 	std::unique_ptr<ast::Statement> body;
-	auto resultType = types::ValueType::GetUnit();
+
 	if (Accept(TokenType::Assign))
 	{
 		auto expression = ParseExpression();
+
 		if (typeName.empty())
-		{
 			resultType = expression->ResultType();
-		}
-		body = std::make_unique<ast::ExpressionStatement>(std::move(expression));
+
+		body = std::make_unique<ast::ExpressionStatement>(
+			std::move(expression));
 	}
 	else
 	{
 		body = ParseBlock();
 	}
 
-	auto function = std::make_unique<ast::FunctionDeclaration>("main", typeName, std::vector<std::unique_ptr<ast::ParameterDeclaration>>{}, std::move(body));
+	auto function = std::make_unique<ast::FunctionDeclaration>(
+		name,
+		typeName,
+		std::move(parameters),
+		std::move(body));
+
 	function->InitResultType(resultType);
 	return function;
 }
@@ -116,11 +192,42 @@ std::vector<std::unique_ptr<ast::Statement>> Parser::ParseStatements()
 	return statements;
 }
 
-// Разбирает правило `statement = property_declaration | control_structure_body ;`.
-// Из вариантов control_structure_body поддерживается выражение.
+// Разбирает правило `statement = property_declaration | return_statement | expression [ assignment_operator expression ]`.
+// В этой итерации поддерживаются объявления свойств, выражения и присваивание через оператор "=".
 std::unique_ptr<ast::Statement> Parser::ParseStatement()
 {
-	return std::make_unique<ast::ExpressionStatement>(ParseExpression());
+	if (m_token.type == TokenType::Return)
+	{
+		return ParseReturnStatement();
+	}
+
+	if (m_token.type == TokenType::Val || m_token.type == TokenType::Var)
+	{
+		return ParsePropertyDeclaration();
+	}
+
+	auto expression = ParseExpression();
+
+	if (!Accept(TokenType::Assign))
+	{
+		return std::make_unique<ast::ExpressionStatement>(std::move(expression));
+	}
+
+	auto* variable = dynamic_cast<ast::VariableExpression*>(expression.get());
+	if (variable == nullptr)
+	{
+		Fail("Assignment target must be a variable");
+	}
+
+	expression.release();
+	auto variableExpression = std::unique_ptr<ast::VariableExpression>(variable);
+
+	auto value = ParseExpression();
+	RequireInteger(*value);
+
+	return std::make_unique<ast::AssignmentStatement>(
+		std::move(variableExpression),
+		std::move(value));
 }
 
 // Разбирает правило `expression = disjunction ;`.
@@ -212,7 +319,8 @@ std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression()
 }
 
 // Разбирает правило `postfix_unary_expression = primary_expression { member_access | indexing_suffix | call_suffix } ;`.
-// Из постфиксных операций поддерживается вызов функции read или println по имени.
+// Идентификатор без скобок считается обращением к переменной.
+// Если после идентификатора идут скобки, разбирается вызов встроенной функции.
 // NOLINTNEXTLINE(misc-no-recursion)
 std::unique_ptr<ast::Expression> Parser::ParsePostfixUnaryExpression()
 {
@@ -222,13 +330,29 @@ std::unique_ptr<ast::Expression> Parser::ParsePostfixUnaryExpression()
 	}
 
 	const auto name = std::get<std::string>(m_token.value);
-	const auto* function = ast::FindBuiltinFunction(name);
-	if (function == nullptr)
-	{
-		Fail(std::format("Unknown function '{}'", name));
-	}
 	Advance();
-	return ParseCallSuffix(*function);
+
+	if (m_token.type == TokenType::LeftParen)
+	{
+		const auto* builtin = ast::FindBuiltinFunction(name);
+
+		if (builtin != nullptr)
+		{
+			return ParseCallSuffix(*builtin);
+		}
+
+		const auto it = m_functions.find(name);
+		if (it == m_functions.end())
+		{
+			Fail(std::format("Unknown function '{}'", name));
+		}
+
+		return ParseUserFunctionCall(*it->second);
+	}
+
+	auto expression = std::make_unique<ast::VariableExpression>(name);
+	expression->InitResultType(types::ValueType::GetInt());
+	return expression;
 }
 
 // Разбирает целый литерал и выражение в скобках из правила primary_expression.
@@ -366,6 +490,121 @@ void Parser::MatchIdentifier(std::string_view expectedName)
 [[noreturn]] void Parser::Fail(std::string_view message) const
 {
 	throw std::runtime_error(std::format("{}:{}: {}", m_token.location.line, m_token.location.column, message));
+}
+
+// Разбирает объявление свойства: property_declaration = immutable_property | mutable_property
+std::unique_ptr<ast::PropertyDeclaration> Parser::ParsePropertyDeclaration()
+{
+	const bool isMutable = m_token.type == TokenType::Var;
+	Advance();
+
+	Expect(TokenType::Identifier);
+	const auto name = std::get<std::string>(m_token.value);
+	Advance();
+
+	Match(TokenType::Colon);
+
+	Expect(TokenType::IntType);
+	const std::string typeName = "Int";
+	Advance();
+
+	std::unique_ptr<ast::Expression> initializer;
+
+	if (Accept(TokenType::Assign))
+	{
+		initializer = ParseExpression();
+		RequireInteger(*initializer);
+	}
+	else if (!isMutable)
+	{
+		Fail("Immutable property must have an initializer");
+	}
+
+	auto declaration = std::make_unique<ast::PropertyDeclaration>(
+		name,
+		typeName,
+		isMutable,
+		std::move(initializer));
+
+	declaration->InitResultType(types::ValueType::GetInt());
+	return declaration;
+}
+
+// Разбирает параметр функции: parameter = identifier ":" "Int" ;
+std::unique_ptr<ast::ParameterDeclaration> Parser::ParseParameterDeclaration()
+{
+	Expect(TokenType::Identifier);
+
+	const auto name = std::get<std::string>(m_token.value);
+	Advance();
+
+	Match(TokenType::Colon);
+	Match(TokenType::IntType);
+
+	auto parameter = std::make_unique<ast::ParameterDeclaration>(name, "Int");
+	parameter->InitDeclaredType(types::ValueType::GetInt());
+
+	return parameter;
+}
+
+// Разбирает return_statement = "return" [ expression ] ;
+std::unique_ptr<ast::Statement> Parser::ParseReturnStatement()
+{
+	Match(TokenType::Return);
+
+	if (m_token.type == TokenType::Newline ||
+		m_token.type == TokenType::Semicolon ||
+		m_token.type == TokenType::RightBrace)
+	{
+		return std::make_unique<ast::ReturnStatement>(nullptr);
+	}
+
+	auto expression = ParseExpression();
+	RequireInteger(*expression);
+
+	return std::make_unique<ast::ReturnStatement>(std::move(expression));
+}
+
+// Разбирает вызов пользовательской функции, проверяет количество и тип аргументов
+// и устанавливает тип результата вызова.
+// NOLINTNEXTLINE(misc-no-recursion)
+std::unique_ptr<ast::Expression> Parser::ParseUserFunctionCall(const ast::FunctionDeclaration& function)
+{
+	Match(TokenType::LeftParen);
+
+	std::vector<std::unique_ptr<ast::Expression>> arguments;
+
+	if (m_token.type != TokenType::RightParen)
+	{
+		arguments.push_back(ParseExpression());
+		RequireInteger(*arguments.back());
+
+		while (Accept(TokenType::Comma))
+		{
+			arguments.push_back(ParseExpression());
+			RequireInteger(*arguments.back());
+		}
+	}
+
+	Match(TokenType::RightParen);
+
+	if (arguments.size() != function.ParameterCount())
+	{
+		Fail(std::format(
+			"Expected {} arguments for '{}', got {}",
+			function.ParameterCount(),
+			function.Name(),
+			arguments.size()));
+	}
+
+	auto call = std::make_unique<ast::FunctionCallExpression>(
+	function.Name(),
+	std::move(arguments));
+
+	call->InitFunction(function);
+	call->InitResultType(function.ResultType());
+
+	return call;
 }
 
 } // namespace parse

@@ -28,6 +28,28 @@ struct Read
 {
 };
 
+struct Load
+{
+	std::size_t index;
+};
+
+struct Store
+{
+	std::size_t index;
+};
+
+struct Jump
+{
+	std::size_t target;
+};
+
+struct Call
+{
+	std::size_t target;
+};
+
+struct Return {};
+
 struct AddStrategy
 {
 	static std::int64_t Apply(const std::int64_t left, const std::int64_t right) { return left + right; }
@@ -84,6 +106,8 @@ using Remainder = Binary<RemainderStrategy>;
 using Instruction = std::variant<
 	op::Halt,
 	op::Push,
+	op::Load,
+	op::Store,
 	op::Add,
 	op::Subtract,
 	op::Multiply,
@@ -91,5 +115,8 @@ using Instruction = std::variant<
 	op::Remainder,
 	op::Negate,
 	op::Println,
-	op::Read>;
+	op::Read,
+	op::Jump,
+	op::Call,
+	op::Return>;
 } // namespace vm

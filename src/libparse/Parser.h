@@ -4,17 +4,18 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
-#include "liblex/Lexer.h"
 #include "libast/Program.h"
-#include "liblex/Token.h"
-
 #include "libast/builtins/BuiltinFunction.h"
 #include "libast/declarations/FunctionDeclaration.h"
+#include "libast/declarations/PropertyDeclaration.h"
 #include "libast/expressions/Expression.h"
 #include "libast/statements/BlockStatement.h"
 #include "libast/statements/Statement.h"
+#include "liblex/Lexer.h"
+#include "liblex/Token.h"
 
 namespace parse
 {
@@ -40,6 +41,10 @@ private:
 	std::unique_ptr<ast::Expression> ParsePostfixUnaryExpression();
 	std::unique_ptr<ast::Expression> ParsePrimaryExpression();
 	std::unique_ptr<ast::Expression> ParseCallSuffix(const ast::BuiltinFunction& function);
+	std::unique_ptr<ast::PropertyDeclaration> ParsePropertyDeclaration();
+	std::unique_ptr<ast::ParameterDeclaration> ParseParameterDeclaration();
+	std::unique_ptr<ast::Statement> ParseReturnStatement();
+	std::unique_ptr<ast::Expression> ParseUserFunctionCall(const ast::FunctionDeclaration& function);
 	bool ParseSeparator();
 
 	void RequireInteger(const ast::Expression& expression) const;
@@ -55,6 +60,7 @@ private:
 	lex::Lexer m_lexer;
 	lex::Token m_token;
 	std::size_t m_expressionDepth = 0;
+	std::unordered_map<std::string, const ast::FunctionDeclaration*> m_functions;
 };
 
 } // namespace parse

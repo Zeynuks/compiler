@@ -1,16 +1,16 @@
 #pragma once
 
-#include "libtypes/ValueType.h"
-
 #include "../AstNode.h"
 #include "../attributes/AstAttribute.h"
+#include "libast/statements/Statement.h"
+#include "libtypes/ValueType.h"
 
 namespace ast
 {
 /**
  * Абстрактный подкласс объявления/определения.
  */
-class Declaration : public AstNode
+class Declaration : public Statement
 {
 	AstAttribute<types::ValueType> m_resultType;
 

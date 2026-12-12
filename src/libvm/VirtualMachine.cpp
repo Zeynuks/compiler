@@ -107,4 +107,68 @@ std::int32_t VirtualMachine::ReadByte()
 	return -1;
 }
 
+// Загружает значение переменной в стек.
+Flow VirtualMachine::operator()(const op::Load& load)
+{
+	if (load.index >= m_variables.size())
+	{
+		throw std::runtime_error("Variable index out of range");
+	}
+
+	Push(m_variables[load.index]);
+	return Flow::Next;
+}
+
+// Сохраняет значение из стека в переменную.
+Flow VirtualMachine::operator()(const op::Store& store)
+{
+	const auto value = Pop();
+
+	if (store.index >= m_variables.size())
+	{
+		m_variables.resize(store.index + 1);
+	}
+
+	m_variables[store.index] = value;
+	return Flow::Next;
+}
+
+// Выполняет безусловный переход к указанной инструкции.
+Flow VirtualMachine::operator()(const op::Jump& jump)
+{
+	if (jump.target > m_program->size())
+	{
+		throw std::runtime_error("Jump target out of range");
+	}
+
+	m_ip = jump.target;
+	return Flow::Next;
+}
+
+// Сохраняет адрес возврата и передаёт управление функции.
+Flow VirtualMachine::operator()(const op::Call& call)
+{
+	if (call.target > m_program->size())
+	{
+		throw std::runtime_error("Call target out of range");
+	}
+
+	m_returnAddresses.push_back(m_ip);
+	m_ip = call.target;
+	return Flow::Next;
+}
+
+// Возвращает управление к инструкции после вызова функции.
+Flow VirtualMachine::operator()(op::Return /*unused*/)
+{
+	if (m_returnAddresses.empty())
+	{
+		throw std::runtime_error("Call stack empty");
+	}
+
+	m_ip = m_returnAddresses.back();
+	m_returnAddresses.pop_back();
+	return Flow::Next;
+}
+
 } // namespace vm

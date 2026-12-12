@@ -1,0 +1,9 @@
+fun printValue() {
+    println(10);
+    return;
+}
+
+fun main() {
+    printValue();
+    println(10);
+}

@@ -181,7 +181,7 @@ statement = property_declaration
           | return_statement
           | expression [ assignment_operator expression ] ;
 
-assignment_operator = "=" | "+=" | "-=" | "*=" | "/=" | "%=" ;
+assignment_operator = "=" ;
 
 return_statement = "return" [ expression ] ;
 

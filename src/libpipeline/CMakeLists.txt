@@ -18,4 +18,4 @@ custom_enable_strict_warnings(libpipeline)
 custom_enable_clang_tidy(libpipeline)
 custom_enable_coverage(libpipeline)
 
-target_link_libraries(libpipeline PUBLIC libparse libcodegen libvm)
+target_link_libraries(libpipeline PUBLIC libparse libcodegen libvm semantic)

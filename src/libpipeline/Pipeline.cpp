@@ -2,8 +2,9 @@
 
 #include <utility>
 
-#include "libparse/Parser.h"
 #include "libcodegen/VmCodegen.h"
+#include "libparse/Parser.h"
+#include "libsemantic/SemanticAnalyzer.h"
 
 namespace pipeline
 {
@@ -11,8 +12,9 @@ namespace pipeline
 std::vector<vm::Instruction> Compile(std::string source)
 {
 	parse::Parser parser(std::move(source));
-	const auto program = parser.ParseProgram();
-
+	auto program = parser.ParseProgram();
+	semantic::SemanticAnalyzer analyzer;
+	analyzer.Analyze(*program);
 	codegen::VmCodegen codegen;
 	return codegen.Generate(*program);
 }

@@ -155,3 +155,121 @@ TEST_CASE("VM throws on output error", "[Acceptance]")
 	vm::VirtualMachine machine(program, inputStream, outputStream);
 	REQUIRE_THROWS_WITH(machine.Run(), Catch::Matchers::ContainsSubstring("Output error"));
 }
+
+TEST_CASE("VM stores and loads variables", "[Acceptance]")
+{
+	const Program program = {
+		vm::op::Push{42},
+		vm::op::Store{0},
+		vm::op::Load{0},
+		vm::op::Println{},
+		vm::op::Halt{},
+	};
+
+	REQUIRE(RunProgram(program) == "42\n");
+}
+
+TEST_CASE("VM store initializes a new variable index", "[Acceptance]")
+{
+	const Program program = {
+		vm::op::Push{42},
+		vm::op::Store{2},
+		vm::op::Load{2},
+		vm::op::Println{},
+	};
+
+	REQUIRE(RunProgram(program) == "42\n");
+}
+
+TEST_CASE("VM throws when loading an uninitialized variable index", "[Acceptance]")
+{
+	const Program program = {
+		vm::op::Load{},
+	};
+
+	REQUIRE_THROWS_WITH(
+		RunProgram(program),
+		Catch::Matchers::ContainsSubstring("Variable index out of range"));
+}
+
+TEST_CASE("VM executes jump instruction", "[Acceptance]")
+{
+	const Program program = {
+		vm::op::Jump{3},
+		vm::op::Push{1},
+		vm::op::Println{},
+		vm::op::Push{2},
+		vm::op::Println{},
+		vm::op::Halt{},
+	};
+
+	REQUIRE(RunProgram(program) == "2\n");
+}
+
+TEST_CASE("VM throws on invalid jump target", "[Acceptance]")
+{
+	const Program program = {
+		vm::op::Jump{2},
+	};
+
+	REQUIRE_THROWS_WITH(
+		RunProgram(program),
+		Catch::Matchers::ContainsSubstring("Jump target out of range"));
+}
+
+TEST_CASE("VM calls function and returns to next instruction", "[Acceptance]")
+{
+	const Program program = {
+		vm::op::Push{10},
+		vm::op::Call{5},
+		vm::op::Println{},
+		vm::op::Halt{},
+		vm::op::Push{},
+		vm::op::Push{20},
+		vm::op::Add{},
+		vm::op::Return{},
+	};
+
+	REQUIRE(RunProgram(program) == "30\n");
+}
+
+TEST_CASE("VM supports nested function calls", "[Acceptance]")
+{
+	const Program program = {
+		vm::op::Call{4},
+		vm::op::Println{},
+		vm::op::Halt{},
+		vm::op::Push{},
+		vm::op::Push{7},
+		vm::op::Call{8},
+		vm::op::Return{},
+		vm::op::Push{},
+		vm::op::Push{5},
+		vm::op::Add{},
+		vm::op::Return{},
+	};
+
+	REQUIRE(RunProgram(program) == "12\n");
+}
+
+TEST_CASE("VM throws on return without function call", "[Acceptance]")
+{
+	const Program program = {
+		vm::op::Return{},
+	};
+
+	REQUIRE_THROWS_WITH(
+		RunProgram(program),
+		Catch::Matchers::ContainsSubstring("Call stack empty"));
+}
+
+TEST_CASE("VM throws on invalid call target", "[Acceptance]")
+{
+	const Program program = {
+		vm::op::Call{2},
+	};
+
+	REQUIRE_THROWS_WITH(
+		RunProgram(program),
+		Catch::Matchers::ContainsSubstring("Call target out of range"));
+}
