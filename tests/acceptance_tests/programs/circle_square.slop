@@ -1,4 +1,6 @@
-fun circle(r: Int): Int = 3 * r * r;
+val pi: Int = 3;
+
+fun circle(r: Int): Int = pi * r * r;
 
 fun main() {
     println("Enter radius:");
