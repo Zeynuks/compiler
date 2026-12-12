@@ -27,7 +27,9 @@ namespace
 using lex::TokenType;
 constexpr std::size_t MAX_EXPRESSION_DEPTH = 512;
 
-// Создаёт узел выражения и сразу устанавливает ему тип Int.
+/**
+ * Создаёт узел выражения и сразу устанавливает ему тип Int.
+ */
 template <class T, class... Args>
 std::unique_ptr<ast::Expression> MakeIntExpression(Args&&... args)
 {
@@ -38,15 +40,19 @@ std::unique_ptr<ast::Expression> MakeIntExpression(Args&&... args)
 
 } // namespace
 
-// Инициализирует лексер и читает первый токен.
+/**
+ * Инициализирует лексер и читает первый токен.
+ */
 Parser::Parser(std::string source)
 	: m_lexer(std::move(source))
 {
 	Advance();
 }
 
-// Разбирает последовательность объявлений верхнего уровня.
-// Программа должна содержать функцию main.
+/*
+ * Разбирает последовательность объявлений верхнего уровня.
+ * Программа должна содержать функцию main.
+ */
 std::unique_ptr<ast::Program> Parser::ParseProgram()
 {
 	ParseSeparator();
@@ -95,7 +101,9 @@ std::unique_ptr<ast::Program> Parser::ParseProgram()
 	return std::make_unique<ast::Program>(std::move(declarations));
 }
 
-// Разбирает объявление функции с параметрами и необязательным типом результата.
+/**
+ * Разбирает объявление функции с параметрами и необязательным типом результата.
+ */
 std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 {
 	Match(TokenType::Fun);
@@ -167,7 +175,9 @@ std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 	return function;
 }
 
-// Разбирает правило `block = "{" statements "}" ;`.
+/**
+ * Разбирает правило `block = "{" statements "}" ;`.
+ */
 std::unique_ptr<ast::BlockStatement> Parser::ParseBlock()
 {
 	Match(TokenType::LeftBrace);
@@ -176,7 +186,9 @@ std::unique_ptr<ast::BlockStatement> Parser::ParseBlock()
 	return std::make_unique<ast::BlockStatement>(std::move(statements));
 }
 
-// Разбирает правило `statements = [ separator ] [ statement { separator statement } [ separator ] ] ;`.
+/**
+ * Разбирает правило `statements = [ separator ] [ statement { separator statement } [ separator ] ] ;`.
+ */
 std::vector<std::unique_ptr<ast::Statement>> Parser::ParseStatements()
 {
 	std::vector<std::unique_ptr<ast::Statement>> statements;
@@ -192,8 +204,10 @@ std::vector<std::unique_ptr<ast::Statement>> Parser::ParseStatements()
 	return statements;
 }
 
-// Разбирает правило `statement = property_declaration | return_statement | expression [ assignment_operator expression ]`.
-// В этой итерации поддерживаются объявления свойств, выражения и присваивание через оператор "=".
+/**
+ * Разбирает правило `statement = property_declaration | return_statement | expression [ assignment_operator expression ]`.
+ * В этой итерации поддерживаются объявления свойств, выражения и присваивание через оператор "=".
+ */
 std::unique_ptr<ast::Statement> Parser::ParseStatement()
 {
 	if (m_token.type == TokenType::Return)
@@ -230,10 +244,11 @@ std::unique_ptr<ast::Statement> Parser::ParseStatement()
 		std::move(value));
 }
 
-// Разбирает правило `expression = disjunction ;`.
-// Для арифметических выражений рекурсивный спуск сразу переходит к additive_expression.
-// NOLINTNEXTLINE(misc-no-recursion)
-std::unique_ptr<ast::Expression> Parser::ParseExpression()
+/**
+ * Разбирает правило `expression = disjunction ;`.
+ * Для арифметических выражений рекурсивный спуск сразу переходит к additive_expression.
+ */
+std::unique_ptr<ast::Expression> Parser::ParseExpression() // NOLINT(misc-no-recursion)
 {
 	return ParseAdditiveExpression();
 }
@@ -285,11 +300,12 @@ std::unique_ptr<ast::Expression> Parser::ParseMultiplicativeExpression()
 	}
 }
 
-// Разбирает правило `prefix_unary_expression = { "-" | "+" | "!" } postfix_unary_expression ;`.
-// В этой итерации поддерживаются унарные плюс и минус.
-// Унарный плюс не меняет значение, поэтому в AST для него нет отдельного узла.
-// NOLINTNEXTLINE(misc-no-recursion)
-std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression()
+/**
+ * Разбирает правило `prefix_unary_expression = { "-" | "+" | "!" } postfix_unary_expression ;`.
+ * В этой итерации поддерживаются унарные плюс и минус.
+ * Унарный плюс не меняет значение, поэтому в AST для него нет отдельного узла.
+ */
+std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression() // NOLINT(misc-no-recursion)
 {
 	if (m_expressionDepth == MAX_EXPRESSION_DEPTH)
 	{
@@ -318,9 +334,11 @@ std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression()
 	return result;
 }
 
-// Разбирает правило `postfix_unary_expression = primary_expression { member_access | indexing_suffix | call_suffix } ;`.
-// Идентификатор без скобок считается обращением к переменной.
-// Если после идентификатора идут скобки, разбирается вызов встроенной функции.
+/**
+ * Разбирает правило `postfix_unary_expression = primary_expression { member_access | indexing_suffix | call_suffix } ;`.
+ * Идентификатор без скобок считается обращением к переменной.
+ * Если после идентификатора идут скобки, разбирается вызов встроенной функции.
+ */
 // NOLINTNEXTLINE(misc-no-recursion)
 std::unique_ptr<ast::Expression> Parser::ParsePostfixUnaryExpression()
 {
@@ -355,10 +373,11 @@ std::unique_ptr<ast::Expression> Parser::ParsePostfixUnaryExpression()
 	return expression;
 }
 
-// Разбирает целый литерал и выражение в скобках из правила primary_expression.
-// Вариант identifier обрабатывается в ParsePostfixUnaryExpression.
-// NOLINTNEXTLINE(misc-no-recursion)
-std::unique_ptr<ast::Expression> Parser::ParsePrimaryExpression()
+/**
+ * Разбирает целый литерал и выражение в скобках из правила primary_expression.
+ * Вариант identifier обрабатывается в ParsePostfixUnaryExpression.
+ */
+std::unique_ptr<ast::Expression> Parser::ParsePrimaryExpression() // NOLINT(misc-no-recursion)
 {
 	switch (m_token.type)
 	{
@@ -378,10 +397,11 @@ std::unique_ptr<ast::Expression> Parser::ParsePrimaryExpression()
 	}
 }
 
-// Разбирает правило `call_suffix = "(" [ expression { "," expression } ] ")" ;`.
-// Проверяет число и тип аргументов встроенной функции.
-// NOLINTNEXTLINE(misc-no-recursion)
-std::unique_ptr<ast::Expression> Parser::ParseCallSuffix(const ast::BuiltinFunction& function)
+/**
+ * Разбирает правило `call_suffix = "(" [ expression { "," expression } ] ")" ;`.
+ * Проверяет число и тип аргументов встроенной функции.
+ */
+std::unique_ptr<ast::Expression> Parser::ParseCallSuffix(const ast::BuiltinFunction& function) // NOLINT(misc-no-recursion)
 {
 	Match(TokenType::LeftParen);
 	std::vector<std::unique_ptr<ast::Expression>> arguments;
@@ -404,7 +424,9 @@ std::unique_ptr<ast::Expression> Parser::ParseCallSuffix(const ast::BuiltinFunct
 	return call;
 }
 
-// Проверяет, что выражение имеет тип Int.
+/**
+ * Проверяет, что выражение имеет тип Int.
+ */
 void Parser::RequireInteger(const ast::Expression& expression) const
 {
 	if (!expression.ResultType().IsInt())
@@ -413,8 +435,10 @@ void Parser::RequireInteger(const ast::Expression& expression) const
 	}
 }
 
-// Разбирает правило `separator = ( ";" | newline ) { ";" | newline } ;`.
-// Возвращает true, если прочитан хотя бы один разделитель.
+/**
+ * Разбирает правило `separator = ( ";" | newline ) { ";" | newline } ;`.
+ * Возвращает true, если прочитан хотя бы один разделитель.
+ */
 bool Parser::ParseSeparator()
 {
 	bool found = false;
@@ -426,7 +450,9 @@ bool Parser::ParseSeparator()
 	return found;
 }
 
-// Читает следующий токен и сообщает о лексической ошибке.
+/**
+ * Читает следующий токен и сообщает о лексической ошибке.
+ */
 void Parser::Advance()
 {
 	m_token = m_lexer.ParseToken();
@@ -436,7 +462,9 @@ void Parser::Advance()
 	}
 }
 
-// Поглощает текущий токен, если он соответствует указанному типу.
+/**
+ * Поглощает текущий токен, если он соответствует указанному типу.
+ */
 bool Parser::Accept(TokenType type)
 {
 	if (m_token.type != type)
@@ -447,7 +475,9 @@ bool Parser::Accept(TokenType type)
 	return true;
 }
 
-// Проверяет тип текущего токена и использует заданное описание в диагностике.
+/**
+ * Проверяет тип текущего токена и использует заданное описание в диагностике.
+ */
 void Parser::Expect(TokenType type, std::string_view description) const
 {
 	if (m_token.type != type)
@@ -456,20 +486,26 @@ void Parser::Expect(TokenType type, std::string_view description) const
 	}
 }
 
-// Проверяет тип текущего токена и использует имя типа в диагностике.
+/**
+ * Проверяет тип текущего токена и использует имя типа в диагностике.
+ */
 void Parser::Expect(TokenType type) const
 {
 	Expect(type, lex::ToString(type));
 }
 
-// Проверяет и поглощает токен указанного типа.
+/**
+ * Проверяет и поглощает токен указанного типа.
+ */
 void Parser::Match(TokenType type)
 {
 	Expect(type);
 	Advance();
 }
 
-// Проверяет и поглощает идентификатор с указанным именем.
+/**
+ * Проверяет и поглощает идентификатор с указанным именем.
+ */
 void Parser::MatchIdentifier(std::string_view expectedName)
 {
 	Expect(TokenType::Identifier);
@@ -480,19 +516,25 @@ void Parser::MatchIdentifier(std::string_view expectedName)
 	Advance();
 }
 
-// Сообщает о неожиданном типе токена.
+/**
+ * Сообщает о неожиданном типе токена.
+ */
 [[noreturn]] void Parser::Unexpected(std::string_view expected) const
 {
 	Fail(std::format("Expected {}, got {}", expected, lex::ToString(m_token.type)));
 }
 
-// Завершает разбор исключением с координатами текущего токена.
+/**
+ * Завершает разбор исключением с координатами текущего токена.
+ */
 [[noreturn]] void Parser::Fail(std::string_view message) const
 {
 	throw std::runtime_error(std::format("{}:{}: {}", m_token.location.line, m_token.location.column, message));
 }
 
-// Разбирает объявление свойства: property_declaration = immutable_property | mutable_property
+/**
+ * Разбирает объявление свойства: property_declaration = immutable_property | mutable_property
+ */
 std::unique_ptr<ast::PropertyDeclaration> Parser::ParsePropertyDeclaration()
 {
 	const bool isMutable = m_token.type == TokenType::Var;
@@ -530,7 +572,9 @@ std::unique_ptr<ast::PropertyDeclaration> Parser::ParsePropertyDeclaration()
 	return declaration;
 }
 
-// Разбирает параметр функции: parameter = identifier ":" "Int" ;
+/**
+ * Разбирает параметр функции: parameter = identifier ":" "Int" ;
+ */
 std::unique_ptr<ast::ParameterDeclaration> Parser::ParseParameterDeclaration()
 {
 	Expect(TokenType::Identifier);
@@ -547,7 +591,9 @@ std::unique_ptr<ast::ParameterDeclaration> Parser::ParseParameterDeclaration()
 	return parameter;
 }
 
-// Разбирает return_statement = "return" [ expression ] ;
+/**
+ * Разбирает return_statement = "return" [ expression ] ;
+ */
 std::unique_ptr<ast::Statement> Parser::ParseReturnStatement()
 {
 	Match(TokenType::Return);
@@ -563,10 +609,11 @@ std::unique_ptr<ast::Statement> Parser::ParseReturnStatement()
 	return std::make_unique<ast::ReturnStatement>(std::move(expression));
 }
 
-// Разбирает вызов пользовательской функции, проверяет количество и тип аргументов
-// и устанавливает тип результата вызова.
-// NOLINTNEXTLINE(misc-no-recursion)
-std::unique_ptr<ast::Expression> Parser::ParseUserFunctionCall(const ast::FunctionDeclaration& function)
+/**
+ * Разбирает вызов пользовательской функции, проверяет количество и тип аргументов
+ * и устанавливает тип результата вызова.
+ */
+std::unique_ptr<ast::Expression> Parser::ParseUserFunctionCall(const ast::FunctionDeclaration& function) // NOLINT(misc-no-recursion)
 {
 	Match(TokenType::LeftParen);
 

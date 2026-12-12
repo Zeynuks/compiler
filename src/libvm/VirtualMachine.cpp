@@ -107,7 +107,9 @@ std::int32_t VirtualMachine::ReadByte()
 	return -1;
 }
 
-// Загружает значение переменной в стек.
+/**
+ * Загружает значение переменной в стек.
+ */
 Flow VirtualMachine::operator()(const op::Load& load)
 {
 	if (load.index >= m_variables.size())
@@ -119,7 +121,9 @@ Flow VirtualMachine::operator()(const op::Load& load)
 	return Flow::Next;
 }
 
-// Сохраняет значение из стека в переменную.
+/**
+ * Сохраняет значение из стека в переменную.
+ */
 Flow VirtualMachine::operator()(const op::Store& store)
 {
 	const auto value = Pop();
@@ -133,7 +137,9 @@ Flow VirtualMachine::operator()(const op::Store& store)
 	return Flow::Next;
 }
 
-// Выполняет безусловный переход к указанной инструкции.
+/**
+ * Выполняет безусловный переход к указанной инструкции.
+ */
 Flow VirtualMachine::operator()(const op::Jump& jump)
 {
 	if (jump.target > m_program->size())
@@ -145,7 +151,9 @@ Flow VirtualMachine::operator()(const op::Jump& jump)
 	return Flow::Next;
 }
 
-// Сохраняет адрес возврата и передаёт управление функции.
+/**
+ * Сохраняет адрес возврата и передаёт управление функции.
+ */
 Flow VirtualMachine::operator()(const op::Call& call)
 {
 	if (call.target > m_program->size())
@@ -158,7 +166,9 @@ Flow VirtualMachine::operator()(const op::Call& call)
 	return Flow::Next;
 }
 
-// Возвращает управление к инструкции после вызова функции.
+/**
+ * Возвращает управление к инструкции после вызова функции.
+ */
 Flow VirtualMachine::operator()(op::Return /*unused*/)
 {
 	if (m_returnAddresses.empty())

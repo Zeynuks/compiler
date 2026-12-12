@@ -37,7 +37,7 @@ namespace fs = std::filesystem;
 	return outputStream.str();
 }
 
-TEST_CASE("Acceptance tests for parser", "[Acceptance]")
+TEST_CASE("Приемочные тесты", "[Acceptance]")
 {
 	const fs::path testDir = fs::path(__FILE__).parent_path() / "programs";
 
@@ -55,7 +55,7 @@ TEST_CASE("Acceptance tests for parser", "[Acceptance]")
 
 			const bool expectError = fs::exists(errorFile);
 			const std::string testName = slopFile.stem().string();
-			DYNAMIC_SECTION("Test case: " << testName)
+			DYNAMIC_SECTION("Тест: " << testName)
 			{
 				try
 				{

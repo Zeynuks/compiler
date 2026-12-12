@@ -27,7 +27,9 @@ public:
 
 } // namespace types
 
-// Поддержка std::format(...).
+/**
+ * Поддержка std::format(...).
+ */
 template <>
 struct std::formatter<types::ValueType> : std::formatter<string_view>
 {

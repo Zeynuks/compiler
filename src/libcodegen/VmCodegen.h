@@ -13,11 +13,15 @@
 namespace codegen
 {
 
-// Обходит AST программы и генерирует инструкции стековой виртуальной машины.
+/**
+ * Обходит AST программы и генерирует инструкции стековой виртуальной машины.
+ */
 class VmCodegen final : public ast::IAstVisitor
 {
 public:
-	// Генерирует программу для VM. Выполнение начинается с функции main.
+	/**
+	 * Генерирует программу для VM. Выполнение начинается с функции main.
+	 */
 	std::vector<vm::Instruction> Generate(ast::Program& program);
 
 	void Visit(ast::Program& p) override;

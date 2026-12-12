@@ -33,7 +33,7 @@ void TextScanner::Advance()
 	const char ch = m_source[m_position];
 	++m_position;
 
-	/*
+	/**
 	 * Переносы строк "\n", "\r\n" и "\r" увеличивают номер строки,
 	 * байты продолжения символа UTF-8 не меняют номер колонки.
 	 */
