@@ -3,8 +3,8 @@ fun rect_area(width: Int, height: Int): Int {
 }
 
 fun main() {
-    let w: Int = read();
-    let h: Int = read();
+    val w: Int = read();
+    val h: Int = read();
 
     println(rect_area(w, h));
 }
