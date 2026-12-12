@@ -1,5 +1,4 @@
-#ifndef LEX_TOKENTYPE_H
-#define LEX_TOKENTYPE_H
+#pragma once
 
 #include <cstdint>
 #include <string_view>
@@ -106,5 +105,3 @@ enum class TokenType : uint8_t
 std::string_view ToString(TokenType type);
 
 } // namespace lex
-
-#endif // LEX_TOKENTYPE_H

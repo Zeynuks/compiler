@@ -1,9 +1,8 @@
-include_directories(../../src/)
-
 add_executable(
     acceptance_tests
 
     AcceptanceRunner.cpp
+    AcceptanceVM.cpp
 )
 
 custom_enable_cpp23(acceptance_tests)
@@ -16,8 +15,9 @@ target_link_libraries(acceptance_tests PRIVATE
     Catch2::Catch2WithMain
     liblex
     libvm
-    libparse
+    libpipeline
 )
 
-add_test(NAME "Acceptance tests from files" COMMAND acceptance_tests)
-set_tests_properties("Acceptance tests from files" PROPERTIES LABELS acceptance)
+include(CTest)
+include(Catch)
+catch_discover_tests(acceptance_tests)

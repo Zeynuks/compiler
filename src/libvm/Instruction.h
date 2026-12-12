@@ -43,15 +43,19 @@ struct MultiplyStrategy
 	static std::int64_t Apply(const std::int64_t left, const std::int64_t right) { return left * right; }
 };
 
+inline void RequireNonzeroDivisor(const std::int64_t divisor)
+{
+	if (divisor == 0)
+	{
+		throw std::runtime_error("Division by zero");
+	}
+}
+
 struct DivideStrategy
 {
 	static std::int64_t Apply(const std::int64_t left, const std::int64_t right)
 	{
-		if (right == 0)
-		{
-			throw std::runtime_error("Division by zero");
-		}
-
+		RequireNonzeroDivisor(right);
 		return left / right;
 	}
 };
@@ -60,11 +64,7 @@ struct RemainderStrategy
 {
 	static std::int64_t Apply(const std::int64_t left, const std::int64_t right)
 	{
-		if (right == 0)
-		{
-			throw std::runtime_error("Division by zero");
-		}
-
+		RequireNonzeroDivisor(right);
 		return left % right;
 	}
 };

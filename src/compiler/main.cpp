@@ -5,9 +5,9 @@
 #include <span>
 #include <stdexcept>
 
-#include "Parser.h"
-#include "SourceFile.h"
-#include "VirtualMachine.h"
+#include "libpipeline/Pipeline.h"
+#include "liblex/SourceFile.h"
+#include "libvm/VirtualMachine.h"
 
 int main(int argc, char** argv)
 {
@@ -20,8 +20,7 @@ int main(int argc, char** argv)
 	try
 	{
 		const std::span args(argv, static_cast<std::size_t>(argc));
-		parse::Parser parser(lex::ReadSourceFile(args[1]));
-		const auto program = parser.ParseProgram();
+		const auto program = pipeline::Compile(lex::ReadSourceFile(args[1]));
 		vm::VirtualMachine machine(program, std::cin, std::cout);
 		machine.Run();
 		if (!std::cout.flush())

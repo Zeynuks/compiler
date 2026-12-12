@@ -1,6 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include "TextScanner.h"
+#include "liblex/TextScanner.h"
 
 using namespace lex;
 
