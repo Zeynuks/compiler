@@ -176,6 +176,12 @@ void VmCodegen::Visit(ast::FunctionCallExpression& e)
 		return;
 	}
 
+	if (name == ast::READINT)
+	{
+		m_program.emplace_back(vm::op::ReadInt{});
+		return;
+	}
+
 	const auto parameterIt = m_functionParameterIndices.find(name);
 	if (parameterIt == m_functionParameterIndices.end())
 	{

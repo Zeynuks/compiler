@@ -23,11 +23,17 @@ static std::vector<std::unique_ptr<const BuiltinFunction>> MakeBuiltinFunctions(
 		std::vector<BuiltinFunctionParameter>{},
 		types::ValueType::GetInt()));
 
+	results.push_back(std::make_unique<const BuiltinFunction>(
+		READINT,
+		std::vector<BuiltinFunctionParameter>{},
+		types::ValueType::GetInt()));
+
 	return results;
 }
 
 const std::string PRINTLN = "println";
 const std::string READ = "read";
+const std::string READINT = "readInt";
 
 const std::vector<std::unique_ptr<const BuiltinFunction>> BUILTIN_FUNCTIONS = MakeBuiltinFunctions();
 
