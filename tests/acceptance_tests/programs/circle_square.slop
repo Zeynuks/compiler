@@ -1,7 +1,9 @@
+fun circle(r: Int): Int = 3 * r * r;
+
 fun main() {
     println("Enter radius:");
     var r: Int = read();
-    var area: Int = 3 * r * r;
-
+    var area: Int;
+    area = circle(r);
     println(area);
 }

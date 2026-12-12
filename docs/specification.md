@@ -166,8 +166,11 @@ parameter = identifier ":" "Int" ;
 
 return_type = "Int" | "Unit" ;
 
-property_declaration = ( "val" | "var" ) identifier
-                       ":" "Int" "=" expression ;
+property_declaration = immutable_property | mutable_property ;
+
+immutable_property = "val" identifier ":" type "=" expression ;
+
+mutable_property = "var" identifier ":" type [ "=" expression ] ;
 
 block = "{" statements "}" ;
 
