@@ -3,8 +3,9 @@
 #include <memory>
 
 #include "Statement.h"
-#include "../expressions/VariableExpression.h"
+
 #include "../expressions/Expression.h"
+#include "../expressions/VariableExpression.h"
 
 namespace ast
 {

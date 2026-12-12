@@ -23,4 +23,4 @@ void ReturnStatement::Accept(IAstVisitor& visitor)
 {
 	visitor.Visit(*this);
 }
-}
+} // namespace ast

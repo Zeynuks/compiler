@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+
 #include "Expression.h"
 
 namespace ast
@@ -16,4 +17,4 @@ public:
 
 	void Accept(IAstVisitor& visitor) override;
 };
-}
+} // namespace ast

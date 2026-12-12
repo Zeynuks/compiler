@@ -5,8 +5,8 @@
 #include <span>
 #include <stdexcept>
 
-#include "libpipeline/Pipeline.h"
 #include "liblex/SourceFile.h"
+#include "libpipeline/Pipeline.h"
 #include "libvm/VirtualMachine.h"
 
 int main(int argc, char** argv)

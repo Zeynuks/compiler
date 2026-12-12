@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "Statement.h"
+
 #include "../expressions/Expression.h"
 
 namespace ast
@@ -19,4 +20,4 @@ public:
 
 	void Accept(IAstVisitor& visitor) override;
 };
-}
+} // namespace ast

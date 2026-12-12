@@ -98,8 +98,7 @@ void VmCodegen::Visit(ast::Program& p)
 				"Unknown function '" + pendingCall.functionName + "' in VM codegen");
 		}
 
-		std::get<vm::op::Call>(m_program[pendingCall.instructionIndex]).target =
-			functionIt->second;
+		std::get<vm::op::Call>(m_program[pendingCall.instructionIndex]).target = functionIt->second;
 	}
 }
 
@@ -193,17 +192,14 @@ void VmCodegen::Visit(ast::FunctionCallExpression& e)
 	for (std::size_t i = parameterIndices.size(); i > 0; --i)
 	{
 		m_program.emplace_back(vm::op::Store{
-			.index = parameterIndices[i - 1]
-		});
+			.index = parameterIndices[i - 1] });
 	}
 
 	const auto instructionIndex = m_program.size();
 	m_program.emplace_back(vm::op::Call{ .target = 0 });
 
-	m_pendingCalls.push_back({
-		.instructionIndex = instructionIndex,
-		.functionName = name
-	});
+	m_pendingCalls.push_back({ .instructionIndex = instructionIndex,
+		.functionName = name });
 }
 
 void VmCodegen::Visit(ast::BinaryOperationExpression& e)

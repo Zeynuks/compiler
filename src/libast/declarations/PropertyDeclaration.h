@@ -4,6 +4,7 @@
 #include <string>
 
 #include "AbstractVariableDeclaration.h"
+
 #include "../expressions/Expression.h"
 
 namespace ast

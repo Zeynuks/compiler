@@ -9,7 +9,7 @@ namespace ast
 {
 class AbstractVariableDeclaration;
 class FunctionDeclaration;
-}
+} // namespace ast
 namespace semantic
 {
 

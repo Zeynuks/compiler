@@ -552,9 +552,7 @@ std::unique_ptr<ast::Statement> Parser::ParseReturnStatement()
 {
 	Match(TokenType::Return);
 
-	if (m_token.type == TokenType::Newline ||
-		m_token.type == TokenType::Semicolon ||
-		m_token.type == TokenType::RightBrace)
+	if (m_token.type == TokenType::Newline || m_token.type == TokenType::Semicolon || m_token.type == TokenType::RightBrace)
 	{
 		return std::make_unique<ast::ReturnStatement>(nullptr);
 	}
@@ -598,8 +596,8 @@ std::unique_ptr<ast::Expression> Parser::ParseUserFunctionCall(const ast::Functi
 	}
 
 	auto call = std::make_unique<ast::FunctionCallExpression>(
-	function.Name(),
-	std::move(arguments));
+		function.Name(),
+		std::move(arguments));
 
 	call->InitFunction(function);
 	call->InitResultType(function.ResultType());

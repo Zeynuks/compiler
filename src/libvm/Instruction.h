@@ -48,7 +48,9 @@ struct Call
 	std::size_t target;
 };
 
-struct Return {};
+struct Return
+{
+};
 
 struct AddStrategy
 {
