@@ -52,6 +52,10 @@ struct Return
 {
 };
 
+struct ReadInt
+{
+};
+
 struct AddStrategy
 {
 	static std::int64_t Apply(const std::int64_t left, const std::int64_t right) { return left + right; }
@@ -120,5 +124,6 @@ using Instruction = std::variant<
 	op::Read,
 	op::Jump,
 	op::Call,
-	op::Return>;
+	op::Return,
+	op::ReadInt>;
 } // namespace vm

@@ -181,4 +181,41 @@ Flow VirtualMachine::operator()(op::Return /*unused*/)
 	return Flow::Next;
 }
 
+Flow VirtualMachine::operator()(op::ReadInt /*unused*/)
+{
+	m_values.push_back(ReadInt());
+	return Flow::Next;
+}
+
+std::int32_t VirtualMachine::ReadInt()
+{
+	std::string token;
+	*m_in >> token;
+
+	if (m_in->bad() || (m_in->fail() && !m_in->eof()))
+	{
+		throw std::runtime_error("Input error");
+	}
+
+	if (token.empty())
+	{
+		return -1;
+	}
+
+	std::int32_t value = 0;
+	auto [ptr, ec] = std::from_chars(token.data(), token.data() + token.size(), value);
+
+	if (ec == std::errc::result_out_of_range)
+	{
+		throw std::runtime_error("Int overflow");
+	}
+
+	if (ec != std::errc{} || ptr != token.data() + token.size())
+	{
+		throw std::runtime_error("Invalid integer input");
+	}
+
+	return value;
+}
+
 } // namespace vm

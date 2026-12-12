@@ -35,6 +35,7 @@ public:
 	Flow operator()(const op::Jump& jump);
 	Flow operator()(const op::Call& call);
 	Flow operator()(op::Return /*unused*/);
+	Flow operator()(op::ReadInt /*unused*/);
 
 	template <class Strategy>
 	Flow operator()(op::Binary<Strategy> /*unused*/)
@@ -57,6 +58,7 @@ private:
 	std::int32_t Pop();
 	void Push(std::int64_t value);
 	std::int32_t ReadByte();
+	std::int32_t ReadInt();
 };
 
 } // namespace vm
