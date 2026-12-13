@@ -2,9 +2,8 @@
 
 #include <string_view>
 
-#include "libtypes/ValueType.h"
-
 #include "../declarations/AbstractVariableDeclaration.h"
+#include "libtypes/ValueType.h"
 
 namespace ast
 {

@@ -30,6 +30,12 @@ public:
 	Flow operator()(op::Negate /*unused*/);
 	Flow operator()(op::Println /*unused*/);
 	Flow operator()(op::Read /*unused*/);
+	Flow operator()(const op::Load& load);
+	Flow operator()(const op::Store& store);
+	Flow operator()(const op::Jump& jump);
+	Flow operator()(const op::Call& call);
+	Flow operator()(op::Return /*unused*/);
+	Flow operator()(op::ReadInt /*unused*/);
 
 	template <class Strategy>
 	Flow operator()(op::Binary<Strategy> /*unused*/)
@@ -46,10 +52,13 @@ private:
 	std::istream* m_in;
 	std::ostream* m_out;
 	std::vector<std::int32_t> m_values;
+	std::vector<std::int32_t> m_variables;
+	std::vector<std::size_t> m_returnAddresses;
 
 	std::int32_t Pop();
 	void Push(std::int64_t value);
 	std::int32_t ReadByte();
+	std::int32_t ReadInt();
 };
 
 } // namespace vm

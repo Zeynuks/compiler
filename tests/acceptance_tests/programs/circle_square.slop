@@ -1,0 +1,10 @@
+val pi: Int = 3;
+
+fun circle(r: Int): Int = pi * r * r;
+
+fun main() {
+    var r: Int = read();
+    var area: Int;
+    area = circle(r);
+    println(area);
+}

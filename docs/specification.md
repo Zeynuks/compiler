@@ -146,34 +146,67 @@
 Допускаются только программы, которые сводятся к нетерминалу `program` и удовлетворяют правилам типов ниже.
 
 ```ebnf
-program = [ separator ] function_declaration [ separator ] end_of_file ;
+program = [ separator ]
+          top_level_declaration
+          { separator top_level_declaration }
+          [ separator ]
+          end_of_file ;
 
 separator = ( ";" | newline ) { ";" | newline } ;
 
-function_declaration = "fun" "main" "(" ")" [ ":" "Unit" ] ( block | "=" expression ) ;
+top_level_declaration = function_declaration
+                      | property_declaration ;
+
+function_declaration = "fun" identifier "("
+                       [ parameter { "," parameter } ]
+                       ")" [ ":" return_type ]
+                       ( block | "=" expression ) ;
+
+parameter = identifier ":" "Int" ;
+
+return_type = "Int" | "Unit" ;
+
+property_declaration = immutable_property | mutable_property ;
+
+immutable_property = "val" identifier ":" type "=" expression ;
+
+mutable_property = "var" identifier ":" type [ "=" expression ] ;
 
 block = "{" statements "}" ;
 
-statements = [ separator ] [ statement { separator statement } [ separator ] ] ;
+statements = [ separator ]
+             [ statement { separator statement } [ separator ] ] ;
 
-statement = expression ;
+statement = property_declaration
+          | return_statement
+          | expression [ assignment_operator expression ] ;
+
+assignment_operator = "=" ;
+
+return_statement = "return" [ expression ] ;
 
 expression = additive_expression ;
 
-additive_expression = multiplicative_expression { ( "+" | "-" ) multiplicative_expression } ;
+additive_expression = multiplicative_expression
+                      { ( "+" | "-" ) multiplicative_expression } ;
 
-multiplicative_expression = prefix_unary_expression { ( "*" | "/" | "%" ) prefix_unary_expression } ;
+multiplicative_expression = prefix_unary_expression
+                            { ( "*" | "/" | "%" ) prefix_unary_expression } ;
 
 prefix_unary_expression = { "-" | "+" } primary_expression ;
 
 primary_expression = int_literal
-    | "(" expression ")"
-    | "read" "(" ")"
-    | "println" "(" expression ")" ;
+                   | identifier [ call_suffix ]
+                   | "(" expression ")"
+                   ;
+
+call_suffix = "(" [ expression { "," expression } ] ")" ;
 
 newline = ? перевод строки, являющийся разделителем ? ;
 
 end_of_file = ? признак конца файла ? ;
+
+identifier = ? определён в лексике ? ;
 
 int_literal = ? определён в лексике ? ;
 ```
@@ -184,6 +217,7 @@ int_literal = ? определён в лексике ? ;
 
 - `read(): Int` читает один байт и возвращает его числовое значение от 0 до 255. В конце ввода возвращает `-1`. Например, для введённой цифры `7` результатом будет `55`.
 - `println(value: Int): Unit` выводит целое число в десятичной записи, затем перевод строки. Тип `Unit` обозначает отсутствие значения.
+- `readInt(): Int` читает десятичное целое число, пропуская пробелы перед ним. При EOF до начала числа возвращает -1.
 - Операнды арифметических операций и аргумент `println` должны иметь тип `Int`. Результат выражения в теле `main` может иметь тип `Int` или `Unit`.
 - Парсер допускает до 512 вложенных уровней разбора выражения. Каждый унарный оператор, группирующие скобки и разбор аргумента `println` добавляют уровень.
 

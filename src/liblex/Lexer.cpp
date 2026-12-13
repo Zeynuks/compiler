@@ -19,7 +19,7 @@ namespace lex
 namespace
 {
 
-/*
+/**
  * Ключевые слова чувствительны к регистру
  */
 struct Keyword
@@ -53,7 +53,9 @@ constexpr std::array KEYWORDS{
 	Keyword{ "Array", TokenType::ArrayType },
 };
 
-// Зарезервированные слова, нельзя использовать как идентификаторы.
+/**
+ * Зарезервированные слова, нельзя использовать как идентификаторы.
+ */
 constexpr std::array<std::string_view, 17> RESERVED_WORDS{
 	"as",
 	"catch",
@@ -146,7 +148,9 @@ constexpr std::array MIN_CODE_POINT{ char32_t{ 0 }, char32_t{ 0x80 }, char32_t{ 
 constexpr char32_t MIN_SURROGATE = 0xD800;
 constexpr char32_t MAX_SURROGATE = 0xDFFF;
 
-// Добавляет к строке кодовую точку Unicode в кодировке UTF-8.
+/**
+ * Добавляет к строке кодовую точку Unicode в кодировке UTF-8.
+ */
 void AppendUtf8(std::string& text, char32_t codePoint)
 {
 	const auto appendByte = [&text](char32_t byte) {
@@ -177,19 +181,25 @@ void AppendUtf8(std::string& text, char32_t codePoint)
 	}
 }
 
-// Идентификатор из одних подчёркиваний недопустим.
+/**
+ * Идентификатор из одних подчёркиваний недопустим.
+ */
 bool IsUnderscoresOnly(std::string_view word)
 {
 	return std::ranges::all_of(word, [](char ch) { return ch == '_'; });
 }
 
-// Ключевые слова, после которых в круглых скобках идёт заголовок инструкции.
+/**
+ * Ключевые слова, после которых в круглых скобках идёт заголовок инструкции.
+ */
 bool IsHeaderKeyword(TokenType type)
 {
 	return type == TokenType::If || type == TokenType::While || type == TokenType::For;
 }
 
-// Проверяет, продолжается ли инструкция после токена на следующей строке.
+/**
+ * Проверяет, продолжается ли инструкция после токена на следующей строке.
+ */
 bool ContinuesOnNextLine(TokenType type)
 {
 	switch (type)
@@ -832,7 +842,9 @@ std::optional<char32_t> Lexer::ParseUnicodeEscape()
 
 std::optional<char32_t> Lexer::ReadUtf8Char()
 {
-	// Первый байт символа UTF-8 задаёт число байт продолжения и старшие биты кодовой точки.
+	/**
+	 * Первый байт символа UTF-8 задаёт число байт продолжения и старшие биты кодовой точки.
+	 */
 	const auto leadByte = static_cast<unsigned char>(m_scanner.Peek());
 	m_scanner.Advance();
 
@@ -883,7 +895,9 @@ std::optional<char32_t> Lexer::ReadUtf8Char()
 
 Token Lexer::ParseOperator()
 {
-	// "!in" — один оператор, только если "in" не продолжается идентификатором.
+	/**
+	 * "!in" — один оператор, только если "in" не продолжается идентификатором.
+	 */
 	if (IsAhead("!in") && !IsIdentifierPart(m_scanner.Peek(3)))
 	{
 		AdvanceBy(3);

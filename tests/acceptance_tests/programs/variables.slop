@@ -1,0 +1,13 @@
+fun main(): Unit {
+    var x: Int = 10;
+    var y: Int = 5;
+
+    x = x + y;
+    println(x);
+
+    val z: Int = -(x - y);
+    println(z);
+
+    val result: Int = x + y * 2;
+    println(result);
+}

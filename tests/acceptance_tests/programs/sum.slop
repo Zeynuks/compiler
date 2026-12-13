@@ -1,0 +1,6 @@
+fun main() {
+    val first: Int = readInt()
+    val second: Int = readInt()
+
+    println(first + second)
+}

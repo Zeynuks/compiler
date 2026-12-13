@@ -1,0 +1,10 @@
+fun rect_area(width: Int, height: Int): Int {
+    return width * height;
+}
+
+fun main() {
+    val w: Int = read();
+    val h: Int = read();
+
+    println(rect_area(w, h));
+}
