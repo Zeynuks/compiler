@@ -110,11 +110,9 @@ void VmCodegen::Visit(ast::FunctionDeclaration& d)
 
 	m_functionAddresses.emplace(d.Name(), m_program.size());
 
-	const auto& parameterIndices = m_functionParameterIndices.at(d.Name());
-
 	for (std::size_t i = 0; i < d.ParameterCount(); ++i)
 	{
-		m_localVariableIndices.emplace(d.Parameter(i).Name(), parameterIndices[i]);
+		d.Parameter(i).Accept(*this);
 	}
 
 	d.Body().Accept(*this);
@@ -133,8 +131,11 @@ void VmCodegen::Visit(ast::FunctionDeclaration& d)
 	m_inFunction = false;
 }
 
-void VmCodegen::Visit(ast::ParameterDeclaration& /*d*/)
+void VmCodegen::Visit(ast::ParameterDeclaration& d)
 {
+	const auto& indices = m_functionParameterIndices.at(m_currentFunction);
+	const auto index = m_localVariableIndices.size();
+	m_localVariableIndices.emplace(d.Name(), indices.at(index));
 }
 
 void VmCodegen::Visit(ast::BlockStatement& s)
