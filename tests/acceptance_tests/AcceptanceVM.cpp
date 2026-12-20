@@ -264,124 +264,124 @@ TEST_CASE("ВМ выкидывает исключение при невалид�
 
 TEST_CASE("ВМ читает целые числа", "[Acceptance]")
 {
-    const Program program = {
-        vm::op::ReadInt{},
-        vm::op::Println{},
-        vm::op::ReadInt{},
-        vm::op::Println{},
-        vm::op::Halt{},
-    };
+	const Program program = {
+		vm::op::ReadInt{},
+		vm::op::Println{},
+		vm::op::ReadInt{},
+		vm::op::Println{},
+		vm::op::Halt{},
+	};
 
-    REQUIRE(RunProgram(program, "12\n-5\n") == "12\n-5\n");
+	REQUIRE(RunProgram(program, "12\n-5\n") == "12\n-5\n");
 }
 
 TEST_CASE("ВМ пропускает пробельные символы при чтении целых чисел", "[Acceptance]")
 {
-    const Program program = {
-        vm::op::ReadInt{},
-        vm::op::Println{},
-        vm::op::ReadInt{},
-        vm::op::Println{},
-        vm::op::Halt{},
-    };
+	const Program program = {
+		vm::op::ReadInt{},
+		vm::op::Println{},
+		vm::op::ReadInt{},
+		vm::op::Println{},
+		vm::op::Halt{},
+	};
 
-    REQUIRE(RunProgram(program, "  \t\n42   \n  17") == "42\n17\n");
+	REQUIRE(RunProgram(program, "  \t\n42   \n  17") == "42\n17\n");
 }
 
 TEST_CASE("ВМ читает минимальное и максимальное значения Int", "[Acceptance]")
 {
-    const Program program = {
-        vm::op::ReadInt{},
-        vm::op::Println{},
-        vm::op::ReadInt{},
-        vm::op::Println{},
-        vm::op::Halt{},
-    };
+	const Program program = {
+		vm::op::ReadInt{},
+		vm::op::Println{},
+		vm::op::ReadInt{},
+		vm::op::Println{},
+		vm::op::Halt{},
+	};
 
-    REQUIRE(
-        RunProgram(program, "-2147483648 2147483647")
-        == "-2147483648\n2147483647\n");
+	REQUIRE(
+		RunProgram(program, "-2147483648 2147483647")
+		== "-2147483648\n2147483647\n");
 }
 
 TEST_CASE("ВМ возвращает -1 при EOF до начала целого числа", "[Acceptance]")
 {
-    const Program program = {
-        vm::op::ReadInt{},
-        vm::op::Println{},
-        vm::op::Halt{},
-    };
+	const Program program = {
+		vm::op::ReadInt{},
+		vm::op::Println{},
+		vm::op::Halt{},
+	};
 
-    REQUIRE(RunProgram(program) == "-1\n");
+	REQUIRE(RunProgram(program) == "-1\n");
 }
 
 TEST_CASE("ВМ возвращает -1 при EOF после пробельных символов", "[Acceptance]")
 {
-    const Program program = {
-        vm::op::ReadInt{},
-        vm::op::Println{},
-        vm::op::Halt{},
-    };
+	const Program program = {
+		vm::op::ReadInt{},
+		vm::op::Println{},
+		vm::op::Halt{},
+	};
 
-    REQUIRE(RunProgram(program, " \t\n") == "-1\n");
+	REQUIRE(RunProgram(program, " \t\n") == "-1\n");
 }
 
 TEST_CASE("ВМ выкидывает исключение при некорректном целом числе", "[Acceptance]")
 {
-    const Program program = {
-        vm::op::ReadInt{},
-    };
+	const Program program = {
+		vm::op::ReadInt{},
+	};
 
-    REQUIRE_THROWS_WITH(
-        RunProgram(program, "12abc"),
-        Catch::Matchers::ContainsSubstring("Invalid integer input"));
+	REQUIRE_THROWS_WITH(
+		RunProgram(program, "12abc"),
+		Catch::Matchers::ContainsSubstring("Invalid integer input"));
 }
 
 TEST_CASE("ВМ выкидывает исключение при отсутствии цифр в целом числе", "[Acceptance]")
 {
-    const Program program = {
-        vm::op::ReadInt{},
-    };
+	const Program program = {
+		vm::op::ReadInt{},
+	};
 
-    REQUIRE_THROWS_WITH(
-        RunProgram(program, "+"),
-        Catch::Matchers::ContainsSubstring("Invalid integer input"));
+	REQUIRE_THROWS_WITH(
+		RunProgram(program, "+"),
+		Catch::Matchers::ContainsSubstring("Invalid integer input"));
 }
 
 TEST_CASE("ВМ выкидывает исключение при переполнении целого числа", "[Acceptance]")
 {
-    const Program program = {
-        vm::op::ReadInt{},
-    };
+	const Program program = {
+		vm::op::ReadInt{},
+	};
 
-    REQUIRE_THROWS_WITH(
-        RunProgram(program, "2147483648"),
-        Catch::Matchers::ContainsSubstring("Int overflow"));
+	REQUIRE_THROWS_WITH(
+		RunProgram(program, "2147483648"),
+		Catch::Matchers::ContainsSubstring("Int overflow"));
 }
 
 TEST_CASE("ВМ выкидывает исключение при переполнении отрицательного числа", "[Acceptance]")
 {
-    const Program program = {
-        vm::op::ReadInt{},
-    };
+	const Program program = {
+		vm::op::ReadInt{},
+	};
 
-    REQUIRE_THROWS_WITH(
-        RunProgram(program, "-2147483649"),
-        Catch::Matchers::ContainsSubstring("Int overflow"));
+	REQUIRE_THROWS_WITH(
+		RunProgram(program, "-2147483649"),
+		Catch::Matchers::ContainsSubstring("Int overflow"));
 }
 
 TEST_CASE("ВМ выкидывает исключение при ошибке входного потока readInt", "[Acceptance]")
 {
-    const Program program = {
-        vm::op::ReadInt{},
-    };
+	const Program program = {
+		vm::op::ReadInt{},
+	};
 
-    std::istringstream inputStream;
-    inputStream.setstate(std::ios_base::badbit);
-    std::ostringstream outputStream;
+	std::istringstream inputStream;
+	inputStream.setstate(std::ios_base::badbit);
+	std::ostringstream outputStream;
 
-    vm::VirtualMachine machine(program, inputStream, outputStream);
+	vm::VirtualMachine machine(program, inputStream, outputStream);
 
-    REQUIRE_THROWS_WITH(
-        machine.Run(),
-        Catch::Matchers::ContainsSubstring("Input error"));
+	REQUIRE_THROWS_WITH(
+		machine.Run(),
+		Catch::Matchers::ContainsSubstring("Input error"));
 }
