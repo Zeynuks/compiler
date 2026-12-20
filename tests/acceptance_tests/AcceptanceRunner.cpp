@@ -1,15 +1,12 @@
 #include <filesystem>
-#include <fstream>
 #include <sstream>
 #include <string>
 
 #include <catch2/catch_test_macros.hpp>
-#include <catch2/matchers/catch_matchers_contains.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "liblex/SourceFile.h"
 #include "libpipeline/Pipeline.h"
-#include "libvm/VirtualMachine.h"
 
 namespace fs = std::filesystem;
 
@@ -28,11 +25,7 @@ namespace fs = std::filesystem;
 		inputStream.str(lex::ReadSourceFile(inputFile));
 	}
 
-	const std::string source = lex::ReadSourceFile(slopFile.string());
-	const auto program = pipeline::Compile(source);
-
-	vm::VirtualMachine machine(program, inputStream, outputStream);
-	machine.Run();
+	pipeline::Run(lex::ReadSourceFile(slopFile), inputStream, outputStream);
 
 	return outputStream.str();
 }

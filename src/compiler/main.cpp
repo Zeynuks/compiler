@@ -1,12 +1,19 @@
 #include <cstddef>
 #include <cstdlib>
 #include <exception>
+#include <format>
 #include <iostream>
+#include <span>
 #include <stdexcept>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
+#include <vector>
 
 #include "liblex/SourceFile.h"
 #include "libpipeline/Pipeline.h"
-#include "libvm/VirtualMachine.h"
+#include "libvm/Instruction.h"
 
 namespace
 {
@@ -103,9 +110,10 @@ int main(int argc, char** argv)
 	bool dumpBytecode = false;
 	std::string_view sourceFile;
 
-	for (int i = 1; i < argc; ++i)
+	const std::span args(argv, static_cast<std::size_t>(argc));
+	for (std::size_t i = 1; i < args.size(); ++i)
 	{
-		const std::string_view argument(argv[i]);
+		const std::string_view argument(args[i]);
 
 		if (argument == "--dump-bytecode")
 		{
@@ -135,22 +143,14 @@ int main(int argc, char** argv)
 
 	try
 	{
-		const auto program = pipeline::Compile(lex::ReadSourceFile(sourceFile));
-
 		if (dumpBytecode)
 		{
-			PrintBytecode(program);
-
-			if (!std::cout.flush())
-			{
-				throw std::runtime_error("Output error");
-			}
-
-			return EXIT_SUCCESS;
+			PrintBytecode(pipeline::Compile(lex::ReadSourceFile(sourceFile)));
 		}
-
-		vm::VirtualMachine machine(program, std::cin, std::cout);
-		machine.Run();
+		else
+		{
+			pipeline::Run(lex::ReadSourceFile(sourceFile), std::cin, std::cout);
+		}
 
 		if (!std::cout.flush())
 		{
