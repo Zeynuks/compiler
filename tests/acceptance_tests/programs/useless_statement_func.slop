@@ -1,8 +1,0 @@
-fun SixSeven(): Int {
-    42;
-    return 67;
-}
-
-fun main() {
-    println(1 + SixSeven());
-}
