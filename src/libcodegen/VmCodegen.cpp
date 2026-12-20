@@ -105,6 +105,7 @@ void VmCodegen::Visit(ast::Program& p)
 void VmCodegen::Visit(ast::FunctionDeclaration& d)
 {
 	m_inFunction = true;
+	m_needsImplicitReturn = true;
 	m_currentFunction = d.Name();
 	m_localVariableIndices.clear();
 
@@ -121,7 +122,7 @@ void VmCodegen::Visit(ast::FunctionDeclaration& d)
 	{
 		m_program.emplace_back(vm::op::Halt{});
 	}
-	else
+	else if (m_needsImplicitReturn)
 	{
 		m_program.emplace_back(vm::op::Return{});
 	}
@@ -318,6 +319,7 @@ void VmCodegen::Visit(ast::AssignmentStatement& s)
 
 void VmCodegen::Visit(ast::ReturnStatement& s)
 {
+	m_needsImplicitReturn = false;
 	if (s.GetExpression())
 	{
 		s.GetExpression()->Accept(*this);

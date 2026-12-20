@@ -54,6 +54,7 @@ private:
 	std::size_t m_nextVariableIndex = 0;
 	std::size_t m_mainJumpIndex = 0;
 	bool m_inFunction = false;
+	bool m_needsImplicitReturn = false;
 	std::string m_currentFunction;
 };
 
