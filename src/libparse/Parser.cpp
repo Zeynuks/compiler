@@ -195,7 +195,10 @@ std::vector<std::unique_ptr<ast::Statement>> Parser::ParseStatements()
 	ParseSeparator();
 	while (m_token.type != TokenType::RightBrace)
 	{
-		statements.push_back(ParseStatement());
+		auto statement = ParseStatement();
+		if (statement) {
+			statements.push_back(std::move(statement));
+		}
 		if (!ParseSeparator())
 		{
 			Expect(TokenType::RightBrace, "a separator or RightBrace");
@@ -224,6 +227,10 @@ std::unique_ptr<ast::Statement> Parser::ParseStatement()
 
 	if (!Accept(TokenType::Assign))
 	{
+		if (dynamic_cast<ast::LiteralExpression*>(expression.get()) != nullptr)
+		{
+			return nullptr;
+		}
 		return std::make_unique<ast::ExpressionStatement>(std::move(expression));
 	}
 
