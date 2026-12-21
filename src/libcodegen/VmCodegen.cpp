@@ -255,7 +255,6 @@ void VmCodegen::Visit(ast::PropertyDeclaration& d)
 	if (m_inFunction)
 	{
 		index = m_nextVariableIndex++;
-		m_localVariableIndices.emplace(d.Name(), index);
 	}
 	else
 	{
@@ -268,7 +267,7 @@ void VmCodegen::Visit(ast::PropertyDeclaration& d)
 		index = it->second;
 	}
 
-	if (d.Initializer())
+	if (d.Initializer() != nullptr)
 	{
 		d.Initializer()->Accept(*this);
 	}
@@ -277,6 +276,10 @@ void VmCodegen::Visit(ast::PropertyDeclaration& d)
 		m_program.emplace_back(vm::op::Push{ .value = 0 });
 	}
 
+	if (m_inFunction)
+	{
+		m_localVariableIndices.emplace(d.Name(), index);
+	}
 	m_program.emplace_back(vm::op::Store{ .index = index });
 }
 

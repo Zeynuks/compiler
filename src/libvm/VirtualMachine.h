@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <iosfwd>
+#include <optional>
 #include <stdexcept>
 #include <variant>
 #include <vector>
@@ -53,7 +54,7 @@ private:
 	std::istream* m_in;
 	std::ostream* m_out;
 	std::vector<std::int32_t> m_values;
-	std::vector<std::int32_t> m_variables;
+	std::vector<std::optional<std::int32_t>> m_variables;
 	std::vector<std::size_t> m_returnAddresses;
 
 	std::int32_t Pop();

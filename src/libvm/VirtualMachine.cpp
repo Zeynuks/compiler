@@ -123,7 +123,13 @@ Flow VirtualMachine::operator()(const op::Load& load)
 		throw std::runtime_error("Variable index out of range");
 	}
 
-	Push(m_variables[load.index]);
+	const auto& value = m_variables[load.index];
+	if (!value.has_value())
+	{
+		throw std::runtime_error("Variable has no value");
+	}
+
+	Push(*value);
 	return Flow::Next;
 }
 

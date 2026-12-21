@@ -1,0 +1,10 @@
+var x: Int = 10;
+fun change(): Int {
+    var x: Int = x + 1;
+    x = x + 2;
+    return x;
+}
+fun main() {
+    println(change());
+    println(x);
+}
