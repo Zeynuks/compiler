@@ -385,3 +385,15 @@ TEST_CASE("ВМ выкидывает исключение при ошибке в
 		machine.Run(),
 		Catch::Matchers::ContainsSubstring("Input error"));
 }
+
+TEST_CASE("Drop удаляет только верхнее значение стека", "[Acceptance]")
+{
+	const Program program = {
+		vm::op::Push{ 40 },
+		vm::op::Push{ 99 },
+		vm::op::Drop{},
+		vm::op::Println{},
+		vm::op::Halt{},
+	};
+	REQUIRE(RunProgram(program) == "40\n");
+}

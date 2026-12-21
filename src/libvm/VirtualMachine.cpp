@@ -57,6 +57,12 @@ Flow VirtualMachine::operator()(op::Negate /*unused*/)
 	return Flow::Next;
 }
 
+Flow VirtualMachine::operator()(op::Drop /*unused*/)
+{
+	Pop();
+	return Flow::Next;
+}
+
 Flow VirtualMachine::operator()(op::Println /*unused*/)
 {
 	std::println(*m_out, "{}", Pop());

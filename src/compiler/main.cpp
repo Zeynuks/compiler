@@ -43,6 +43,10 @@ std::string FormatInstruction(const vm::Instruction& instruction)
 		{
 			return "NEGATE";
 		}
+		else if constexpr (std::is_same_v<T, vm::op::Drop>)
+		{
+			return "DROP";
+		}
 		else if constexpr (std::is_same_v<T, vm::op::Println>)
 		{
 			return "PRINTLN";

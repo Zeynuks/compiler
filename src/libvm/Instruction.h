@@ -20,6 +20,10 @@ struct Negate
 {
 };
 
+struct Drop
+{
+};
+
 struct Println
 {
 };
@@ -120,6 +124,7 @@ using Instruction = std::variant<
 	op::Divide,
 	op::Remainder,
 	op::Negate,
+	op::Drop,
 	op::Println,
 	op::Read,
 	op::Jump,

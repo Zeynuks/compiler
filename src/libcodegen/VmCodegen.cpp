@@ -144,6 +144,11 @@ void VmCodegen::Visit(ast::BlockStatement& s)
 	for (const auto& statement : s.Statements())
 	{
 		statement->Accept(*this);
+		const auto* expression = dynamic_cast<const ast::ExpressionStatement*>(statement.get());
+		if (expression != nullptr && expression->GetExpression().ResultType().IsInt())
+		{
+			m_program.emplace_back(vm::op::Drop{});
+		}
 	}
 }
 

@@ -28,6 +28,7 @@ public:
 	Flow operator()(op::Halt /*unused*/) const;
 	Flow operator()(const op::Push& push);
 	Flow operator()(op::Negate /*unused*/);
+	Flow operator()(op::Drop /*unused*/);
 	Flow operator()(op::Println /*unused*/);
 	Flow operator()(op::Read /*unused*/);
 	Flow operator()(const op::Load& load);
