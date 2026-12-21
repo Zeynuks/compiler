@@ -2,22 +2,26 @@
 
 - Исходный текст - файл в кодировке UTF-8. 
 - Перевод строки - `\n`, `\r\n` или одиночный `\r`.
-- Точка входа - функция main: выполнение начинается с её тела.
+- Точка входа - функция `main` без параметров. Перед её вызовом выполняются объявления глобальных переменных.
 
 ## Ключевые слова
 
-| Слово | Предназначение                                   |
-|-------|--------------------------------------------------|
-| fun   | Начинает объявление функции                      |
-| Unit  | Тип результата функции, не возвращающей значения |
+| Слово  | Предназначение                                   |
+|--------|--------------------------------------------------|
+| fun    | Начинает объявление функции                      |
+| var    | Объявляет переменную                             |
+| val    | Объявляет константу                              |
+| return | Возврат из функции                               |
+| Int    | Целочисленный тип                                |
+| Unit   | Тип результата функции, не возвращающей значения |
 
-Лексер также распознаёт ключевые слова `break`, `continue`, `do`, `else`, `false`, `for`, `if`, `in`, `return`, `struct`, `true`, `val`, `var`, `while` 
-и названия типов `Int`, `Double`, `Boolean`, `Char`, `String`, `Array`. 
+Лексер также распознаёт ключевые слова `break`, `continue`, `do`, `else`, `false`, `for`, `if`, `in`, `struct`, `true`, `while`
+и названия типов `Double`, `Boolean`, `Char`, `String`, `Array`.
 
 Слова `as`, `catch`, `class`, `finally`, `import`, `interface`, `is`, `null`, `object`, `package`, `super`, `this`,
 `throw`, `try`, `typealias`, `typeof`, `when` - в языке не используются, но и применять их как идентификаторы нельзя (зарезервировано).
 
-Имена встроенных функций (`println`, `read`) лексически являются идентификаторами.
+Имена встроенных функций (`println`, `read`, `readInt`) и `main` лексически являются идентификаторами.
 
 ## Операторы
 
@@ -32,7 +36,7 @@
 | -        | Вычитание          | 3          | левая           |
 
 Лексер также распознаёт `.`, `==`, `!=`, `===`, `!==`, `<`, `>`, `<=`, `>=`, `&&`, `||`, `!`, `..`, `..<`, `in`, `!in`, `+=`, `-=`, `*=`, `/=`, `%=`, `++` и `--`. 
-В грамматике `=` отделяет тело функции, записанное выражением, а перечисленные дополнительные операторы в выражениях не используются.
+Знак `=` используется при присваивании, инициализации и в объявлении функции с телом-выражением.
 
 Особенности:
 
@@ -55,9 +59,9 @@
 
 | Оператор             | Предназначение                                  |
 |----------------------|-------------------------------------------------|
-| ,                    | Разделитель аргументов, распознаваемый лексером |
-| :                    | Разделитель для описания типа символа           |
-| ; или перевод строки | Разделитель последовательности инструкций       |
+| ,                    | Разделитель параметров и аргументов             |
+| :                    | Отделяет имя или список параметров от типа      |
+| ; или перевод строки | Разделитель объявлений и инструкций             |
 
 Перевод строки не является разделителем, если:
 
@@ -97,9 +101,9 @@
     - `_` недопустим, а целая часть из нескольких цифр не начинается с `0`
     - переполнение до бесконечности (`1e400`) - ошибка, округление к нулю (`1e-400`) даёт `0.0`
 3. Литералы логических значений: `true`, `false`
-4. Литералы символов в одинарных кавычках `'`, содержат одну кодовую точку Unicode или escape-последовательность:
-   `'a'`, `'\n'`, `'🩶'`, a `'`, `\` и перевод строки - только через escape-последовательность
-5. Литералы строк в двойных кавычках `"`, содержат символы, escape-последовательности и подстановки:
+4. Литералы символов в одинарных кавычках `'` содержат одну кодовую точку Unicode или escape-последовательность:
+   `'a'`, `'\n'`, `'🩶'`, а `'`, `\` и перевод строки - только через escape-последовательность
+5. Литералы строк в двойных кавычках `"` содержат символы, escape-последовательности и подстановки:
     - перевод строки в тексте литерала или внутри `${expression}` вызывает лексическую ошибку
 
 Незакрытый литерал символа или строки - лексическая ошибка.
@@ -143,83 +147,64 @@
 ## Синтаксис
 
 Синтаксис описан ниже в нотации EBNF (диалект ISO/IEC 14977:1996).
+Специальные последовательности `? identifier ?`, `? int_literal ?`, `? newline ?` и `? end_of_file ?` обозначают идентификатор, целочисленный литерал, значимый перевод строки и конец файла.
 Допускаются только программы, которые сводятся к нетерминалу `program` и удовлетворяют правилам типов ниже.
 
 ```ebnf
-program = [ separator ]
-          top_level_declaration
-          { separator top_level_declaration }
-          [ separator ]
-          end_of_file ;
+program = { separator }, topLevelDeclaration,
+          { separator, [ topLevelDeclaration ] }, ? end_of_file ? ;
 
-separator = ( ";" | newline ) { ";" | newline } ;
+separator = ";" | ? newline ? ;
 
-top_level_declaration = function_declaration
-                      | property_declaration ;
+topLevelDeclaration = functionDeclaration
+                    | propertyDeclaration ;
 
-function_declaration = "fun" identifier "("
-                       [ parameter { "," parameter } ]
-                       ")" [ ":" return_type ]
-                       ( block | "=" expression ) ;
+functionDeclaration = "fun", ? identifier ?, "(",
+                      [ parameter, { ",", parameter } ],
+                      ")", [ ":", returnType ],
+                      ( block | "=", expression ) ;
 
-parameter = identifier ":" "Int" ;
+parameter = ? identifier ?, ":", "Int" ;
 
-return_type = "Int" | "Unit" ;
+returnType = "Int" | "Unit" ;
 
-property_declaration = immutable_property | mutable_property ;
+propertyDeclaration = immutableProperty | mutableProperty ;
 
-immutable_property = "val" identifier ":" type "=" expression ;
+immutableProperty = "val", ? identifier ?, ":", "Int", "=", expression ;
 
-mutable_property = "var" identifier ":" type [ "=" expression ] ;
+mutableProperty = "var", ? identifier ?, ":", "Int", [ "=", expression ] ;
 
-block = "{" statements "}" ;
+block = "{", statements, "}" ;
 
-statements = [ separator ]
-             [ statement { separator statement } [ separator ] ] ;
+statements = { separator }, [ statement, { separator, [ statement ] } ] ;
 
-statement = property_declaration
-          | return_statement
-          | expression [ assignment_operator expression ] ;
+statement = propertyDeclaration
+          | returnStatement
+          | ? identifier ?, ( "=", expression | [ callSuffix ], expressionTail )
+          | ( literalOrGroup | ( "-" | "+" ), prefixUnaryExpression ), expressionTail ;
 
-assignment_operator = "=" ;
+returnStatement = "return", [ expression ] ;
 
-return_statement = "return" [ expression ] ;
+expression = additiveExpression ;
 
-expression = additive_expression ;
+additiveExpression = multiplicativeExpression, additiveTail ;
 
-additive_expression = multiplicative_expression
-                      { ( "+" | "-" ) multiplicative_expression } ;
+multiplicativeExpression = prefixUnaryExpression, multiplicativeTail ;
 
-multiplicative_expression = prefix_unary_expression
-                            { ( "*" | "/" | "%" ) prefix_unary_expression } ;
+expressionTail = multiplicativeTail, additiveTail ;
 
-prefix_unary_expression = { "-" | "+" } primary_expression ;
+additiveTail = { ( "+" | "-" ), multiplicativeExpression } ;
 
-primary_expression = int_literal
-                   | identifier [ call_suffix ]
-                   | "(" expression ")"
-                   ;
+multiplicativeTail = { ( "*" | "/" | "%" ), prefixUnaryExpression } ;
 
-call_suffix = "(" [ expression { "," expression } ] ")" ;
+prefixUnaryExpression = { "-" | "+" }, primaryExpression ;
 
-newline = ? перевод строки, являющийся разделителем ? ;
+primaryExpression = literalOrGroup | ? identifier ?, [ callSuffix ] ;
 
-end_of_file = ? признак конца файла ? ;
+literalOrGroup = ? int_literal ? | "(", expression, ")" ;
 
-identifier = ? определён в лексике ? ;
-
-int_literal = ? определён в лексике ? ;
+callSuffix = "(", [ expression, { ",", expression } ], ")" ;
 ```
-
-## Типы выражений и встроенные функции
-
-`Int` — единственный числовой тип. Это знаковое 32-битное целое число.
-
-- `read(): Int` читает один байт и возвращает его числовое значение от 0 до 255. В конце ввода возвращает `-1`. Например, для введённой цифры `7` результатом будет `55`.
-- `println(value: Int): Unit` выводит целое число в десятичной записи, затем перевод строки. Тип `Unit` обозначает отсутствие значения.
-- `readInt(): Int` читает десятичное целое число, пропуская пробелы перед ним. При EOF до начала числа возвращает -1.
-- Операнды арифметических операций и аргумент `println` должны иметь тип `Int`. Результат выражения в теле `main` может иметь тип `Int` или `Unit`.
-- Парсер допускает до 512 вложенных уровней разбора выражения. Каждый унарный оператор, группирующие скобки и разбор аргумента `println` добавляют уровень.
 
 ## Переменные и области видимости
 
@@ -231,7 +216,19 @@ int_literal = ? определён в лексике ? ;
 
 ## Функции и управление выполнением
 
+- Имена функций не могут повторяться или совпадать с именами встроенных функций. Вызвать функцию можно только после её объявления. Рекурсия и явный вызов `main` запрещены.
+- Число аргументов должно совпадать с числом параметров. Аргументы вычисляются по одному разу слева направо и передаются по значению.
 - Результат отдельного выражения в блоке отбрасывается. Выход из `main` завершает программу.
+
+## Типы выражений и встроенные функции
+
+`Int` - единственный числовой тип. Это знаковое 32-битное целое число.
+
+- `read(): Int` читает один байт и возвращает его числовое значение от 0 до 255. В конце ввода возвращает `-1`. Например, для введённой цифры `7` результатом будет `55`.
+- `println(value: Int): Unit` выводит целое число в десятичной записи, затем перевод строки. Тип `Unit` обозначает отсутствие значения.
+- `readInt(): Int` читает десятичное целое число, пропуская пробелы перед ним. Допускается знак минус. Пробельный символ после числа остаётся во входном потоке. Если ввод закончился до начала числа, возвращает `-1`.
+- Операнды арифметических операций и аргументы функций должны иметь тип `Int`. Операнды вычисляются слева направо. Результат выражения в теле `main` может иметь тип `Int` или `Unit`.
+- Парсер допускает до 512 вложенных уровней разбора выражения. Каждый унарный оператор, группирующие скобки и разбор аргумента функции добавляют уровень.
 
 ## Ошибки времени выполнения
 

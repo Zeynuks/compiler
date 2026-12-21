@@ -9,6 +9,7 @@
 
 namespace ast
 {
+extern const std::string ENTRY_POINT;
 extern const std::string PRINTLN;
 extern const std::string READ;
 extern const std::string READINT;

@@ -81,7 +81,7 @@ void VmCodegen::Visit(ast::Program& p)
 		}
 	}
 
-	const auto mainIt = m_functionAddresses.find("main");
+	const auto mainIt = m_functionAddresses.find(ast::ENTRY_POINT);
 	if (mainIt == m_functionAddresses.end())
 	{
 		throw std::logic_error("Function 'main' not found in VM codegen");
@@ -118,7 +118,7 @@ void VmCodegen::Visit(ast::FunctionDeclaration& d)
 
 	d.Body().Accept(*this);
 
-	if (d.Name() == "main")
+	if (d.Name() == ast::ENTRY_POINT)
 	{
 		m_program.emplace_back(vm::op::Halt{});
 	}
@@ -333,7 +333,7 @@ void VmCodegen::Visit(ast::ReturnStatement& s)
 		s.GetExpression()->Accept(*this);
 	}
 
-	if (m_currentFunction == "main")
+	if (m_currentFunction == ast::ENTRY_POINT)
 	{
 		m_program.emplace_back(vm::op::Halt{});
 	}
