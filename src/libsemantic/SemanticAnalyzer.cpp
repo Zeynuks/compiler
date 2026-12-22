@@ -28,7 +28,9 @@ void SemanticAnalyzer::Analyze(ast::Program& program)
 
 void SemanticAnalyzer::Visit(ast::Program& program)
 {
-	// Все глобальные имена видны до вычисления первого инициализатора.
+	/*
+	 * Все глобальные имена видны до вычисления первого инициализатора.
+	 */
 	for (const auto& property : program.Globals())
 	{
 		DeclareVariable(m_globalScope, *property);

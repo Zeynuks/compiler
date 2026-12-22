@@ -37,12 +37,16 @@ enum class BinaryOperation : std::uint8_t
 
 std::string_view BinaryOperationName(BinaryOperation operation);
 
-// Поддержка вывода в std::ostream.
+/*
+ * Поддержка вывода в std::ostream.
+ */
 std::ostream& operator<<(std::ostream& os, BinaryOperation type);
 
 } // namespace ast
 
-// Поддержка std::format(...).
+/*
+ * Поддержка std::format(...).
+ */
 template <>
 struct std::formatter<ast::BinaryOperation> : std::formatter<string_view>
 {

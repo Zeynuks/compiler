@@ -51,7 +51,7 @@ Parser::Parser(std::string source)
 	Advance();
 }
 
-/*
+/**
  * Разбирает последовательность объявлений верхнего уровня.
  * Программа должна содержать функцию main.
  */
@@ -230,12 +230,12 @@ std::unique_ptr<ast::Statement> Parser::ParseStatement()
 	return std::make_unique<ast::ExpressionStatement>(ParseExpression());
 }
 
-std::unique_ptr<ast::Expression> Parser::ParseExpression() // NOLINT(misc-no-recursion)
+std::unique_ptr<ast::Expression> Parser::ParseExpression() /* NOLINT(misc-no-recursion) */
 {
 	return ParseAdditiveExpression();
 }
 
-// NOLINTNEXTLINE(misc-no-recursion)
+/* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParseAdditiveExpression()
 {
 	auto left = ParseMultiplicativeExpression();
@@ -252,7 +252,7 @@ std::unique_ptr<ast::Expression> Parser::ParseAdditiveExpression()
 	return left;
 }
 
-// NOLINTNEXTLINE(misc-no-recursion)
+/* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParseMultiplicativeExpression()
 {
 	auto left = ParsePrefixUnaryExpression();
@@ -282,7 +282,7 @@ std::unique_ptr<ast::Expression> Parser::ParseMultiplicativeExpression()
 	}
 }
 
-std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression() // NOLINT(misc-no-recursion)
+std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression() /* NOLINT(misc-no-recursion) */
 {
 	if (m_expressionDepth == MAX_EXPRESSION_DEPTH)
 	{
@@ -313,7 +313,7 @@ std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression() // NOLINT(
 	return result;
 }
 
-// NOLINTNEXTLINE(misc-no-recursion)
+/* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParsePrimaryExpression()
 {
 	if (m_token.type != TokenType::Identifier)
@@ -351,7 +351,7 @@ std::unique_ptr<ast::Expression> Parser::ParsePrimaryExpression()
 	return MakeIntExpression<ast::VariableExpression>(location, name);
 }
 
-std::unique_ptr<ast::Expression> Parser::ParseLiteralOrGroup() // NOLINT(misc-no-recursion)
+std::unique_ptr<ast::Expression> Parser::ParseLiteralOrGroup() /* NOLINT(misc-no-recursion) */
 {
 	switch (m_token.type)
 	{
@@ -371,14 +371,14 @@ std::unique_ptr<ast::Expression> Parser::ParseLiteralOrGroup() // NOLINT(misc-no
 	}
 }
 
-std::unique_ptr<ast::Expression> Parser::ParseArgument() // NOLINT(misc-no-recursion)
+std::unique_ptr<ast::Expression> Parser::ParseArgument() /* NOLINT(misc-no-recursion) */
 {
 	auto argument = ParseExpression();
 	RequireInteger(*argument);
 	return argument;
 }
 
-std::unique_ptr<ast::Expression> Parser::ParseCallSuffix(const ast::AbstractFunctionDeclaration& function, lex::SourceLocation location) // NOLINT(misc-no-recursion)
+std::unique_ptr<ast::Expression> Parser::ParseCallSuffix(const ast::AbstractFunctionDeclaration& function, lex::SourceLocation location) /* NOLINT(misc-no-recursion) */
 {
 	Match(TokenType::LeftParen);
 	std::vector<std::unique_ptr<ast::Expression>> arguments;

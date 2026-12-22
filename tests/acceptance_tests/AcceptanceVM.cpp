@@ -43,18 +43,18 @@ TEST_CASE("ВМ выполняет арифметику", "[Acceptance]")
 		vm::op::Push{ 20 },
 		vm::op::Push{ 7 },
 		vm::op::Subtract{},
-		vm::op::Println{}, // 13
+		vm::op::Println{},
 		vm::op::Push{ 10 },
 		vm::op::Push{ 3 },
 		vm::op::Divide{},
-		vm::op::Println{}, // 3
+		vm::op::Println{},
 		vm::op::Push{ 10 },
 		vm::op::Push{ 3 },
 		vm::op::Remainder{},
-		vm::op::Println{}, // 1
+		vm::op::Println{},
 		vm::op::Push{ 42 },
 		vm::op::Negate{},
-		vm::op::Println{}, // -42
+		vm::op::Println{},
 		vm::op::Halt{},
 	};
 	REQUIRE(RunProgram(program) == "13\n3\n1\n-42\n");

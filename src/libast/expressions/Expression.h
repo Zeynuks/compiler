@@ -20,10 +20,14 @@ public:
 	source::SourceLocation Location() const { return m_location.Get(); }
 	void InitLocation(source::SourceLocation location) { m_location.Init(location); }
 
-	/// Возвращает тип результата выражения.
+	/**
+	 * Возвращает тип результата выражения.
+	 */
 	types::ValueType ResultType() const;
 
-	/// Устанавливает тип результата выражения.
+	/**
+	 * Устанавливает тип результата выражения.
+	 */
 	void InitResultType(types::ValueType value);
 };
 
