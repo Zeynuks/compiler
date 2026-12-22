@@ -2,6 +2,8 @@ add_executable(
     compiler
 
     main.cpp
+    bytecode_utilities.cpp
+    bytecode_utilities.h
 )
 
 custom_enable_cpp23(compiler)
