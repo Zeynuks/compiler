@@ -1,0 +1,6 @@
+fun main() {
+    println(-7 / 3);
+    println(-7 % 3);
+    println(7 % -3);
+    println((-2147483647 - 1) % -1);
+}

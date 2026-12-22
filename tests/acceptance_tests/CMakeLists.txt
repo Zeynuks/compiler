@@ -1,6 +1,7 @@
 add_executable(
     acceptance_tests
 
+    AcceptanceCodegen.cpp
     AcceptanceRunner.cpp
     AcceptanceVM.cpp
 )
@@ -15,7 +16,7 @@ target_link_libraries(acceptance_tests PRIVATE
     Catch2::Catch2WithMain
     liblex
     libvm
-    libparse
+    libpipeline
 )
 
 include(CTest)

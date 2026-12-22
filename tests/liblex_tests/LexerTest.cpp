@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <string>
@@ -22,7 +23,9 @@ struct TestCase
 	std::vector<std::string> expected;
 };
 
-// Форматирует токен для сравнения в тестах, типо: "Identifier(x)", "IntLiteral(42)", "Plus"
+/**
+ * Форматирует токен для сравнения в тестах, типо: "Identifier(x)", "IntLiteral(42)", "Plus"
+ */
 std::string FormatToken(const Token& token)
 {
 	std::string result{ ToString(token.type) };
@@ -31,7 +34,7 @@ std::string FormatToken(const Token& token)
 			using ValueType = std::decay_t<decltype(value)>;
 			if constexpr (std::is_same_v<ValueType, char32_t>)
 			{
-				result += std::format("(U+{:04X})", static_cast<uint32_t>(value));
+				result += std::format("(U+{:04X})", static_cast<std::uint32_t>(value));
 			}
 			else if constexpr (!std::is_same_v<ValueType, std::monostate>)
 			{
@@ -42,16 +45,20 @@ std::string FormatToken(const Token& token)
 	return result;
 }
 
-// Разбирает весь исходный код и возвращает токены без конца файла.
+/**
+ * Разбирает весь исходный код и возвращает токены без конца файла.
+ */
 std::vector<Token> ParseAllTokens(const std::string& source)
 {
 	Lexer lexer(source);
 	std::vector<Token> tokens;
 
-	// Каждый токен занимает хотя бы один байт, кроме ошибки незакрытой строки,
-	// которая следует за открывающей кавычкой.
-	// Так что токенов не больше, чем удвоенное число байт.
-	for (size_t i = 0; i <= 2 * source.size(); ++i)
+	/**
+	 * Каждый токен занимает хотя бы один байт, кроме ошибки незакрытой строки,
+	 * которая следует за открывающей кавычкой.
+	 * Так что токенов не больше, чем удвоенное число байт.
+	 */
+	for (std::size_t i = 0; i <= 2 * source.size(); ++i)
 	{
 		Token token = lexer.ParseToken();
 		if (token.type == TokenType::EndOfFile)
@@ -64,7 +71,9 @@ std::vector<Token> ParseAllTokens(const std::string& source)
 	return tokens;
 }
 
-// Возвращает отформатированные токены, типо: "Identifier(x)".
+/**
+ * Возвращает отформатированные токены, например: "Identifier(x)".
+ */
 std::vector<std::string> Tokenize(const std::string& source)
 {
 	std::vector<std::string> results;
@@ -75,7 +84,9 @@ std::vector<std::string> Tokenize(const std::string& source)
 	return results;
 }
 
-// Возвращает отформатированные токены с позициями, а-ля: "Identifier(x) 1:5"
+/**
+ * Возвращает отформатированные токены с позициями, а-ля: "Identifier(x) 1:5"
+ */
 std::vector<std::string> TokenizeWithLocations(const std::string& source)
 {
 	std::vector<std::string> results;
