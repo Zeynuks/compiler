@@ -21,7 +21,7 @@ public:
 	/**
 	 * Отдает байт на расстоянии offset от курсора либо '\0' за концом текста
 	 */
-	[[nodiscard]] char Peek(size_t offset = 0) const;
+	[[nodiscard]] char Peek(std::size_t offset = 0) const;
 
 	[[nodiscard]] bool IsEnd() const;
 
@@ -44,8 +44,8 @@ public:
 
 private:
 	std::string m_source;
-	size_t m_position = 0;
-	size_t m_capturePosition = 0;
+	std::size_t m_position = 0;
+	std::size_t m_capturePosition = 0;
 	SourceLocation m_location;
 };
 

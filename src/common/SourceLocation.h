@@ -13,12 +13,12 @@ struct SourceLocation
 	/**
 	 * Номер строки, начинается с 1
 	 */
-	size_t line = 1;
+	std::size_t line = 1;
 
 	/**
 	 * Номер колонки в символах unicode начинается с 1
 	 */
-	size_t column = 1;
+	std::size_t column = 1;
 
 	bool operator==(const SourceLocation&) const = default;
 };

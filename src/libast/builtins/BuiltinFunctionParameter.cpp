@@ -10,7 +10,7 @@ BuiltinFunctionParameter::BuiltinFunctionParameter(std::string_view name, types:
 	InitResultType(type);
 }
 
-void BuiltinFunctionParameter::Accept(IAstVisitor& /*visitor*/)
+void BuiltinFunctionParameter::Accept([[maybe_unused]] IAstVisitor& visitor)
 {
 	throw std::logic_error("builtin function cannot be visited");
 }

@@ -6,7 +6,7 @@
 namespace lex
 {
 
-enum class TokenType : uint8_t
+enum class TokenType : std::uint8_t
 {
 	/*
 	 * Конец входного текста

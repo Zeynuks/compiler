@@ -16,8 +16,8 @@
 #include "libast/expressions/VariableExpression.h"
 #include "libast/statements/AssignmentStatement.h"
 #include "libast/statements/ExpressionStatement.h"
-#include "libast/statements/ReturnStatement.h"
 #include "libast/statements/PropertyStatement.h"
+#include "libast/statements/ReturnStatement.h"
 #include "libtypes/ValueType.h"
 
 namespace parse
@@ -52,8 +52,7 @@ Parser::Parser(std::string source)
 }
 
 /**
- * Разбирает последовательность объявлений верхнего уровня.
- * Программа должна содержать функцию main.
+ * program = { separator }, topLevelDeclaration, { separator, [ topLevelDeclaration ] }, ? end_of_file ? ;
  */
 std::unique_ptr<ast::Program> Parser::ParseProgram()
 {
@@ -100,7 +99,10 @@ std::unique_ptr<ast::Program> Parser::ParseProgram()
 }
 
 /**
- * Разбирает объявление функции с параметрами и необязательным типом результата.
+ * functionDeclaration = "fun", ? identifier ?, "(",
+ *                       [ parameter, { ",", parameter } ],
+ *                       ")", [ ":", returnType ],
+ *                       ( block | "=", expression ) ;
  */
 std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 {
@@ -116,11 +118,11 @@ std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 
 	if (m_token.type != TokenType::RightParen)
 	{
-		parameters.push_back(ParseParameterDeclaration());
+		parameters.push_back(ParseParameter());
 
 		while (Accept(TokenType::Comma))
 		{
-			parameters.push_back(ParseParameterDeclaration());
+			parameters.push_back(ParseParameter());
 		}
 	}
 
@@ -180,7 +182,7 @@ std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 }
 
 /**
- * Разбирает блок инструкций в фигурных скобках.
+ * block = "{", statements, "}" ;
  */
 std::unique_ptr<ast::BlockStatement> Parser::ParseBlock()
 {
@@ -190,6 +192,9 @@ std::unique_ptr<ast::BlockStatement> Parser::ParseBlock()
 	return std::make_unique<ast::BlockStatement>(std::move(statements));
 }
 
+/**
+ * statements = { separator }, [ statement, { separator, [ statement ] } ] ;
+ */
 std::vector<std::unique_ptr<ast::Statement>> Parser::ParseStatements()
 {
 	std::vector<std::unique_ptr<ast::Statement>> statements;
@@ -205,6 +210,12 @@ std::vector<std::unique_ptr<ast::Statement>> Parser::ParseStatements()
 	return statements;
 }
 
+/**
+ * statement = propertyDeclaration
+ *           | returnStatement
+ *           | ? identifier ?, ( "=", expression | [ callSuffix ], expressionTail )
+ *           | ( literalOrGroup | ( "-" | "+" ), prefixUnaryExpression ), expressionTail ;
+ */
 std::unique_ptr<ast::Statement> Parser::ParseStatement()
 {
 	if (m_token.type == TokenType::Return)
@@ -230,12 +241,18 @@ std::unique_ptr<ast::Statement> Parser::ParseStatement()
 	return std::make_unique<ast::ExpressionStatement>(ParseExpression());
 }
 
+/**
+ * expression = additiveExpression ;
+ */
 /* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParseExpression()
 {
 	return ParseAdditiveExpression();
 }
 
+/**
+ * additiveExpression = multiplicativeExpression, additiveTail ;
+ */
 /* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParseAdditiveExpression()
 {
@@ -253,6 +270,9 @@ std::unique_ptr<ast::Expression> Parser::ParseAdditiveExpression()
 	return left;
 }
 
+/**
+ * multiplicativeExpression = prefixUnaryExpression, multiplicativeTail ;
+ */
 /* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParseMultiplicativeExpression()
 {
@@ -283,6 +303,9 @@ std::unique_ptr<ast::Expression> Parser::ParseMultiplicativeExpression()
 	}
 }
 
+/**
+ * prefixUnaryExpression = { "-" | "+" }, primaryExpression ;
+ */
 /* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression()
 {
@@ -315,6 +338,9 @@ std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression()
 	return result;
 }
 
+/**
+ * primaryExpression = literalOrGroup | ? identifier ?, [ callSuffix ] ;
+ */
 /* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParsePrimaryExpression()
 {
@@ -353,6 +379,9 @@ std::unique_ptr<ast::Expression> Parser::ParsePrimaryExpression()
 	return MakeIntExpression<ast::VariableExpression>(location, name);
 }
 
+/**
+ * literalOrGroup = ? int_literal ? | "(", expression, ")" ;
+ */
 /* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParseLiteralOrGroup()
 {
@@ -374,6 +403,9 @@ std::unique_ptr<ast::Expression> Parser::ParseLiteralOrGroup()
 	}
 }
 
+/**
+ * argument = expression ;
+ */
 /* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParseArgument()
 {
@@ -382,6 +414,9 @@ std::unique_ptr<ast::Expression> Parser::ParseArgument()
 	return argument;
 }
 
+/**
+ * callSuffix = "(", [ argument, { ",", argument } ], ")" ;
+ */
 /* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParseCallSuffix(const ast::AbstractFunctionDeclaration& function, lex::SourceLocation location)
 {
@@ -421,6 +456,9 @@ void Parser::RequireInteger(const ast::Expression& expression) const
 	}
 }
 
+/**
+ * separator = ";" | ? newline ? ;
+ */
 bool Parser::ParseSeparator()
 {
 	bool found = false;
@@ -512,7 +550,7 @@ TokenType Parser::PeekType()
 }
 
 /**
- * Разбирает объявление var или val и проверяет тип инициализатора.
+ * propertyDeclaration = immutableProperty | mutableProperty ;
  */
 std::unique_ptr<ast::PropertyDeclaration> Parser::ParsePropertyDeclaration()
 {
@@ -552,9 +590,9 @@ std::unique_ptr<ast::PropertyDeclaration> Parser::ParsePropertyDeclaration()
 }
 
 /**
- * Разбирает имя и тип параметра функции.
+ * parameter = ? identifier ?, ":", "Int" ;
  */
-std::unique_ptr<ast::ParameterDeclaration> Parser::ParseParameterDeclaration()
+std::unique_ptr<ast::ParameterDeclaration> Parser::ParseParameter()
 {
 	Expect(TokenType::Identifier);
 
@@ -571,7 +609,7 @@ std::unique_ptr<ast::ParameterDeclaration> Parser::ParseParameterDeclaration()
 }
 
 /**
- * Разбирает возврат из функции с выражением или без него.
+ * returnStatement = "return", [ expression ] ;
  */
 std::unique_ptr<ast::Statement> Parser::ParseReturnStatement()
 {

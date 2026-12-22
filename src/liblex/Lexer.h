@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -23,7 +24,7 @@ public:
 	Token ParseToken();
 
 private:
-	enum class Context : uint8_t
+	enum class Context : std::uint8_t
 	{
 		Parentheses,
 		HeaderParentheses,
@@ -71,7 +72,7 @@ private:
 	Token ParseOperator();
 	Token ParseInvalidCharacter();
 	bool IsAhead(std::string_view text) const;
-	void AdvanceBy(size_t count);
+	void AdvanceBy(std::size_t count);
 
 	Token MakeToken(TokenType type, TokenValue value = {}) const;
 	Token MakeErrorToken() const;

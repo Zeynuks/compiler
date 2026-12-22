@@ -141,7 +141,7 @@ void SemanticAnalyzer::Visit(ast::FunctionCallExpression& call)
 	}
 }
 
-void SemanticAnalyzer::Visit(ast::LiteralExpression& /*unused*/) {}
+void SemanticAnalyzer::Visit([[maybe_unused]] ast::LiteralExpression& expression) {}
 
 void SemanticAnalyzer::DeclareVariable(
 	Scope& scope,

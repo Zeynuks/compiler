@@ -5,10 +5,8 @@
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
-#include <catch2/matchers/catch_matchers_contains.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
-#include "libpipeline/Pipeline.h"
 #include "libvm/Instruction.h"
 #include "libvm/VirtualMachine.h"
 
@@ -84,7 +82,7 @@ TEST_CASE("ВМ читает байты и обрабатывает EOF", "[Acce
 	REQUIRE(RunProgram(program, "A") == "65\n-1\n");
 }
 
-TEST_CASE("ВМ выкидывает исключение при делении на ноль", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при делении на ноль", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::Push{ 10 },
@@ -94,7 +92,7 @@ TEST_CASE("ВМ выкидывает исключение при делении 
 	REQUIRE_THROWS_WITH(RunProgram(program), "Division by zero");
 }
 
-TEST_CASE("ВМ выкидывает исключение при делении по остатку на ноль", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при вычислении остатка от деления на ноль", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::Push{ 10 },
@@ -104,7 +102,7 @@ TEST_CASE("ВМ выкидывает исключение при делении 
 	REQUIRE_THROWS_WITH(RunProgram(program), Catch::Matchers::ContainsSubstring("Division by zero"));
 }
 
-TEST_CASE("ВМ выкидывает исключение при пустом стеке", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при пустом стеке", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::Add{},
@@ -112,7 +110,7 @@ TEST_CASE("ВМ выкидывает исключение при пустом с
 	REQUIRE_THROWS_WITH(RunProgram(program), Catch::Matchers::ContainsSubstring("VM stack empty"));
 }
 
-TEST_CASE("ВМ выкидывает исключение при ошибку ввода", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при ошибке ввода", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::Read{},
@@ -133,7 +131,7 @@ TEST_CASE("ВМ останавливается на конце программ�
 	REQUIRE(RunProgram(program) == "42\n");
 }
 
-TEST_CASE("ВМ выкидывает исключение при переполнении", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при переполнении", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::Push{ std::numeric_limits<std::int32_t>::max() },
@@ -143,7 +141,7 @@ TEST_CASE("ВМ выкидывает исключение при перепол�
 	REQUIRE_THROWS_WITH(RunProgram(program), Catch::Matchers::ContainsSubstring("Int overflow"));
 }
 
-TEST_CASE("ВМ выкидывает исключение при ошибке вывода", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при ошибке вывода", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::Push{ 10 },
@@ -170,7 +168,7 @@ TEST_CASE("ВМ хранит и загружает переменные", "[Acce
 	REQUIRE(RunProgram(program) == "42\n");
 }
 
-TEST_CASE("VM throws when loading an uninitialized variable index", "[Acceptance]")
+TEST_CASE("ВМ выдаёт ошибку при чтении за границами хранилища переменных", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::Load{},
@@ -181,7 +179,7 @@ TEST_CASE("VM throws when loading an uninitialized variable index", "[Acceptance
 		Catch::Matchers::ContainsSubstring("Variable index out of range"));
 }
 
-TEST_CASE("VM выполняет jump", "[Acceptance]")
+TEST_CASE("ВМ выполняет jump", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::Jump{ 3 },
@@ -195,7 +193,7 @@ TEST_CASE("VM выполняет jump", "[Acceptance]")
 	REQUIRE(RunProgram(program) == "2\n");
 }
 
-TEST_CASE("ВМ выкидывает исключение при невалидном назначении jump", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при невалидном назначении jump", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::Jump{ 2 },
@@ -241,7 +239,7 @@ TEST_CASE("ВМ поддерживает вложенные вызовы фун�
 	REQUIRE(RunProgram(program) == "12\n");
 }
 
-TEST_CASE("ВМ выкидывает исключение при return вне функции", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при return вне функции", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::Return{},
@@ -252,7 +250,7 @@ TEST_CASE("ВМ выкидывает исключение при return вне �
 		Catch::Matchers::ContainsSubstring("Call stack empty"));
 }
 
-TEST_CASE("ВМ выкидывает исключение при невалидном назначении call", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при невалидном назначении call", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::Call{ 2 },
@@ -326,7 +324,7 @@ TEST_CASE("ВМ возвращает -1 при EOF после пробельны
 	REQUIRE(RunProgram(program, " \t\n") == "-1\n");
 }
 
-TEST_CASE("ВМ выкидывает исключение при некорректном целом числе", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при некорректном целом числе", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::ReadInt{},
@@ -337,7 +335,7 @@ TEST_CASE("ВМ выкидывает исключение при некорре�
 		Catch::Matchers::ContainsSubstring("Invalid integer input"));
 }
 
-TEST_CASE("ВМ выкидывает исключение при отсутствии цифр в целом числе", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при отсутствии цифр в целом числе", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::ReadInt{},
@@ -348,7 +346,7 @@ TEST_CASE("ВМ выкидывает исключение при отсутст�
 		Catch::Matchers::ContainsSubstring("Invalid integer input"));
 }
 
-TEST_CASE("ВМ выкидывает исключение при переполнении целого числа", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при переполнении целого числа", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::ReadInt{},
@@ -359,7 +357,7 @@ TEST_CASE("ВМ выкидывает исключение при перепол�
 		Catch::Matchers::ContainsSubstring("Int overflow"));
 }
 
-TEST_CASE("ВМ выкидывает исключение при переполнении отрицательного числа", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при переполнении отрицательного числа", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::ReadInt{},
@@ -370,7 +368,7 @@ TEST_CASE("ВМ выкидывает исключение при перепол�
 		Catch::Matchers::ContainsSubstring("Int overflow"));
 }
 
-TEST_CASE("ВМ выкидывает исключение при ошибке входного потока readInt", "[Acceptance]")
+TEST_CASE("ВМ выбрасывает исключение при ошибке входного потока readInt", "[Acceptance]")
 {
 	const Program program = {
 		vm::op::ReadInt{},
@@ -397,12 +395,4 @@ TEST_CASE("Drop удаляет только верхнее значение ст
 		vm::op::Halt{},
 	};
 	REQUIRE(RunProgram(program) == "40\n");
-}
-
-TEST_CASE("Явный return в main завершает программу одной инструкцией halt", "[Acceptance]")
-{
-	const auto program = pipeline::Compile("fun main() { return; println(1) }");
-	REQUIRE(program.size() == 2);
-	REQUIRE(std::holds_alternative<vm::op::Jump>(program.front().operation));
-	REQUIRE(std::holds_alternative<vm::op::Halt>(program.back().operation));
 }

@@ -1,6 +1,7 @@
 #include "BuiltinFunction.h"
 
 #include <stdexcept>
+#include <utility>
 
 namespace ast
 {
@@ -21,7 +22,7 @@ const AbstractVariableDeclaration& BuiltinFunction::Parameter(std::size_t index)
 	return m_parameters.at(index);
 }
 
-void BuiltinFunction::Accept(IAstVisitor& /*visitor*/)
+void BuiltinFunction::Accept([[maybe_unused]] IAstVisitor& visitor)
 {
 	throw std::logic_error("builtin function cannot be visited");
 }

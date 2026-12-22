@@ -31,7 +31,7 @@ private:
 	void Visit(ast::ParameterDeclaration& parameter) override;
 	void Visit(ast::BlockStatement& block) override;
 	void Visit(ast::ExpressionStatement& statement) override;
-	void Visit(ast::LiteralExpression& /*unused*/) override;
+	void Visit([[maybe_unused]] ast::LiteralExpression& expression) override;
 	void Visit(ast::FunctionCallExpression& call) override;
 	void Visit(ast::BinaryOperationExpression& expression) override;
 	void Visit(ast::UnaryMinusExpression& expression) override;

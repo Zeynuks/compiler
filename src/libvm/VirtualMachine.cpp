@@ -9,6 +9,7 @@
 #include <print>
 #include <stdexcept>
 #include <utility>
+#include <variant>
 
 namespace vm
 {
@@ -59,7 +60,7 @@ void VirtualMachine::Run()
 	}
 }
 
-Flow VirtualMachine::operator()(op::Halt /*unused*/) const
+Flow VirtualMachine::operator()([[maybe_unused]] op::Halt halt) const
 {
 	return Flow::Stop;
 }
@@ -70,19 +71,19 @@ Flow VirtualMachine::operator()(const op::Push& push)
 	return Flow::Next;
 }
 
-Flow VirtualMachine::operator()(const op::Negate& /*unused*/)
+Flow VirtualMachine::operator()([[maybe_unused]] const op::Negate& negate)
 {
 	Push(-static_cast<std::int64_t>(Pop()));
 	return Flow::Next;
 }
 
-Flow VirtualMachine::operator()(op::Drop /*unused*/)
+Flow VirtualMachine::operator()([[maybe_unused]] op::Drop drop)
 {
 	Pop();
 	return Flow::Next;
 }
 
-Flow VirtualMachine::operator()(const op::Println& /*unused*/)
+Flow VirtualMachine::operator()([[maybe_unused]] const op::Println& println)
 {
 	std::println(*m_out, "{}", Pop());
 	if (!*m_out)
@@ -93,7 +94,7 @@ Flow VirtualMachine::operator()(const op::Println& /*unused*/)
 	return Flow::Next;
 }
 
-Flow VirtualMachine::operator()(const op::Read& /*unused*/)
+Flow VirtualMachine::operator()([[maybe_unused]] const op::Read& read)
 {
 	m_values.push_back(ReadByte());
 	return Flow::Next;
@@ -200,7 +201,7 @@ Flow VirtualMachine::operator()(const op::Call& call)
 /**
  * Возвращает управление к инструкции после вызова функции.
  */
-Flow VirtualMachine::operator()(op::Return /*unused*/)
+Flow VirtualMachine::operator()([[maybe_unused]] op::Return ret)
 {
 	if (m_returnAddresses.empty())
 	{
@@ -212,7 +213,7 @@ Flow VirtualMachine::operator()(op::Return /*unused*/)
 	return Flow::Next;
 }
 
-Flow VirtualMachine::operator()(const op::ReadInt& /*unused*/)
+Flow VirtualMachine::operator()([[maybe_unused]] const op::ReadInt& readInt)
 {
 	m_values.push_back(ReadInt());
 	return Flow::Next;

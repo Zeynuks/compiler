@@ -4,8 +4,6 @@
 #include <cstdint>
 #include <iosfwd>
 #include <optional>
-#include <stdexcept>
-#include <variant>
 #include <vector>
 
 #include "Instruction.h"
@@ -26,21 +24,21 @@ public:
 
 	void Run();
 
-	Flow operator()(op::Halt /*unused*/) const;
+	Flow operator()([[maybe_unused]] op::Halt halt) const;
 	Flow operator()(const op::Push& push);
-	Flow operator()(const op::Negate& /*unused*/);
-	Flow operator()(op::Drop /*unused*/);
-	Flow operator()(const op::Println& /*unused*/);
-	Flow operator()(const op::Read& /*unused*/);
+	Flow operator()([[maybe_unused]] const op::Negate& negate);
+	Flow operator()([[maybe_unused]] op::Drop drop);
+	Flow operator()([[maybe_unused]] const op::Println& println);
+	Flow operator()([[maybe_unused]] const op::Read& read);
 	Flow operator()(const op::Load& load);
 	Flow operator()(const op::Store& store);
 	Flow operator()(const op::Jump& jump);
 	Flow operator()(const op::Call& call);
-	Flow operator()(op::Return /*unused*/);
-	Flow operator()(const op::ReadInt& /*unused*/);
+	Flow operator()([[maybe_unused]] op::Return ret);
+	Flow operator()([[maybe_unused]] const op::ReadInt& readInt);
 
 	template <class Strategy>
-	Flow operator()(const op::Binary<Strategy>& /*unused*/)
+	Flow operator()([[maybe_unused]] const op::Binary<Strategy>& binary)
 	{
 		const auto right = Pop();
 		const auto left = Pop();

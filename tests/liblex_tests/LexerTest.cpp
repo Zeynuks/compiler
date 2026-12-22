@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <string>
@@ -33,7 +34,7 @@ std::string FormatToken(const Token& token)
 			using ValueType = std::decay_t<decltype(value)>;
 			if constexpr (std::is_same_v<ValueType, char32_t>)
 			{
-				result += std::format("(U+{:04X})", static_cast<uint32_t>(value));
+				result += std::format("(U+{:04X})", static_cast<std::uint32_t>(value));
 			}
 			else if constexpr (!std::is_same_v<ValueType, std::monostate>)
 			{
@@ -57,7 +58,7 @@ std::vector<Token> ParseAllTokens(const std::string& source)
 	 * которая следует за открывающей кавычкой.
 	 * Так что токенов не больше, чем удвоенное число байт.
 	 */
-	for (size_t i = 0; i <= 2 * source.size(); ++i)
+	for (std::size_t i = 0; i <= 2 * source.size(); ++i)
 	{
 		Token token = lexer.ParseToken();
 		if (token.type == TokenType::EndOfFile)

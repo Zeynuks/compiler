@@ -203,7 +203,9 @@ primaryExpression = literalOrGroup | ? identifier ?, [ callSuffix ] ;
 
 literalOrGroup = ? int_literal ? | "(", expression, ")" ;
 
-callSuffix = "(", [ expression, { ",", expression } ], ")" ;
+callSuffix = "(", [ argument, { ",", argument } ], ")" ;
+
+argument = expression ;
 ```
 
 ## Переменные и области видимости
