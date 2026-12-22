@@ -1,0 +1,4 @@
+fun divide(x: Int): Int {
+    return 40 / (x - 1);
+}
+fun main() = println(divide(1))

@@ -8,7 +8,7 @@ FunctionDeclaration::FunctionDeclaration(
 	std::string_view name,
 	std::string_view typeName,
 	std::vector<std::unique_ptr<ParameterDeclaration>>&& parameters,
-	std::unique_ptr<Statement> body)
+	Body body)
 	: AbstractFunctionDeclaration(name)
 	, m_typeName(typeName)
 	, m_parameters(std::move(parameters))
@@ -41,14 +41,15 @@ AbstractVariableDeclaration& FunctionDeclaration::Parameter(std::size_t index)
 	return *m_parameters.at(index);
 }
 
-const Statement& FunctionDeclaration::Body() const
+Expression* FunctionDeclaration::ExpressionBody()
 {
-	return *m_body;
+	auto* expression = std::get_if<std::unique_ptr<Expression>>(&m_body);
+	return expression ? expression->get() : nullptr;
 }
 
-Statement& FunctionDeclaration::Body()
+BlockStatement& FunctionDeclaration::BlockBody()
 {
-	return *m_body;
+	return *std::get<std::unique_ptr<BlockStatement>>(m_body);
 }
 
 void FunctionDeclaration::Accept(IAstVisitor& visitor)

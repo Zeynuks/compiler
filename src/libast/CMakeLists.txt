@@ -48,6 +48,7 @@ add_library(
     statements/ExpressionStatement.h
     statements/ExpressionStatement.cpp
     statements/Statement.h
+    statements/PropertyStatement.h
     statements/AssignmentStatement.cpp
     statements/AssignmentStatement.h
     statements/ReturnStatement.cpp

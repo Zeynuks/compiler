@@ -1,0 +1,4 @@
+fun f(value: Int) {
+    val value: Int = 1;
+}
+fun main() {}

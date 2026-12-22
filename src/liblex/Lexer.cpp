@@ -4,6 +4,7 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <memory>
@@ -430,7 +431,7 @@ bool Lexer::SkipBlockComment(std::optional<SourceLocation>& newlineLocation)
 	m_tokenLocation = m_scanner.GetLocation();
 
 	AdvanceBy(2);
-	size_t depth = 1;
+	std::size_t depth = 1;
 	while (depth > 0)
 	{
 		if (m_scanner.IsEnd())
@@ -547,7 +548,7 @@ Token Lexer::ParseIntLiteral(std::string_view digits, int base)
 		return SkipInvalidLiteralTail();
 	}
 
-	int32_t value = 0;
+	std::int32_t value = 0;
 	const auto result = std::from_chars(std::to_address(digits.begin()), std::to_address(digits.end()), value, base);
 	if (result.ec != std::errc{})
 	{
@@ -633,7 +634,7 @@ void Lexer::ReadDigits(std::string& digits, bool (*isDigit)(char), bool allowUnd
 
 		if (allowUnderscores && ch == '_' && !digits.empty())
 		{
-			size_t offset = 1;
+			std::size_t offset = 1;
 			while (m_scanner.Peek(offset) == '_')
 			{
 				++offset;
@@ -808,14 +809,14 @@ std::optional<char32_t> Lexer::ParseEscapeSequence()
 std::optional<char32_t> Lexer::ParseUnicodeEscape()
 {
 	const bool hasBraces = m_scanner.Peek() == '{';
-	const size_t maxDigitCount = hasBraces ? 6 : 4;
+	const std::size_t maxDigitCount = hasBraces ? 6 : 4;
 	if (hasBraces)
 	{
 		m_scanner.Advance();
 	}
 
 	char32_t codePoint = 0;
-	size_t digitCount = 0;
+	std::size_t digitCount = 0;
 	while (digitCount < maxDigitCount && IsHexDigit(m_scanner.Peek()))
 	{
 		codePoint = (codePoint * 16) + HexDigitValue(m_scanner.Peek());
@@ -848,7 +849,7 @@ std::optional<char32_t> Lexer::ReadUtf8Char()
 	const auto leadByte = static_cast<unsigned char>(m_scanner.Peek());
 	m_scanner.Advance();
 
-	size_t continuationCount = 0;
+	std::size_t continuationCount = 0;
 	char32_t codePoint = 0;
 	if (leadByte < 0x80U)
 	{
@@ -874,7 +875,7 @@ std::optional<char32_t> Lexer::ReadUtf8Char()
 		return std::nullopt;
 	}
 
-	for (size_t i = 0; i < continuationCount; ++i)
+	for (std::size_t i = 0; i < continuationCount; ++i)
 	{
 		const char ch = m_scanner.Peek();
 		if (!IsUtf8ContinuationByte(ch))
@@ -928,7 +929,7 @@ Token Lexer::ParseInvalidCharacter()
 
 bool Lexer::IsAhead(std::string_view text) const
 {
-	for (size_t i = 0; i < text.size(); ++i)
+	for (std::size_t i = 0; i < text.size(); ++i)
 	{
 		if (m_scanner.Peek(i) != text[i])
 		{
@@ -938,9 +939,9 @@ bool Lexer::IsAhead(std::string_view text) const
 	return true;
 }
 
-void Lexer::AdvanceBy(size_t count)
+void Lexer::AdvanceBy(std::size_t count)
 {
-	for (size_t i = 0; i < count; ++i)
+	for (std::size_t i = 0; i < count; ++i)
 	{
 		m_scanner.Advance();
 	}

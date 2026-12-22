@@ -1,5 +1,6 @@
 #include "TextScanner.h"
 
+#include <cstddef>
 #include <utility>
 
 #include "CharClass.h"
@@ -12,9 +13,9 @@ TextScanner::TextScanner(std::string source)
 {
 }
 
-char TextScanner::Peek(size_t offset) const
+char TextScanner::Peek(std::size_t offset) const
 {
-	const size_t position = m_position + offset;
+	const std::size_t position = m_position + offset;
 	return position < m_source.size() ? m_source[position] : '\0';
 }
 

@@ -1,10 +1,15 @@
 #include "VirtualMachine.h"
 
+#include <charconv>
+#include <exception>
+#include <format>
 #include <istream>
+#include <memory>
 #include <ostream>
 #include <print>
 #include <stdexcept>
 #include <utility>
+#include <variant>
 
 namespace vm
 {
@@ -33,14 +38,29 @@ void VirtualMachine::Run()
 {
 	while (m_ip < m_program->size())
 	{
-		if (const auto& instruction = (*m_program)[m_ip++]; std::visit(*this, instruction) == Flow::Stop)
+		const auto& instruction = (*m_program)[m_ip++];
+		try
 		{
-			return;
+			if (std::visit(*this, instruction.operation) == Flow::Stop)
+			{
+				return;
+			}
+		}
+		catch (const std::runtime_error& error)
+		{
+			const auto& location = instruction.location;
+			if (!location)
+			{
+				throw;
+			}
+
+			const auto message = std::format("{}:{}: {}", location->line, location->column, error.what());
+			std::throw_with_nested(std::runtime_error(message));
 		}
 	}
 }
 
-Flow VirtualMachine::operator()(op::Halt /*unused*/) const
+Flow VirtualMachine::operator()([[maybe_unused]] op::Halt halt) const
 {
 	return Flow::Stop;
 }
@@ -51,13 +71,19 @@ Flow VirtualMachine::operator()(const op::Push& push)
 	return Flow::Next;
 }
 
-Flow VirtualMachine::operator()(op::Negate /*unused*/)
+Flow VirtualMachine::operator()([[maybe_unused]] const op::Negate& negate)
 {
 	Push(-static_cast<std::int64_t>(Pop()));
 	return Flow::Next;
 }
 
-Flow VirtualMachine::operator()(op::Println /*unused*/)
+Flow VirtualMachine::operator()([[maybe_unused]] op::Drop drop)
+{
+	Pop();
+	return Flow::Next;
+}
+
+Flow VirtualMachine::operator()([[maybe_unused]] const op::Println& println)
 {
 	std::println(*m_out, "{}", Pop());
 	if (!*m_out)
@@ -68,7 +94,7 @@ Flow VirtualMachine::operator()(op::Println /*unused*/)
 	return Flow::Next;
 }
 
-Flow VirtualMachine::operator()(op::Read /*unused*/)
+Flow VirtualMachine::operator()([[maybe_unused]] const op::Read& read)
 {
 	m_values.push_back(ReadByte());
 	return Flow::Next;
@@ -117,7 +143,13 @@ Flow VirtualMachine::operator()(const op::Load& load)
 		throw std::runtime_error("Variable index out of range");
 	}
 
-	Push(m_variables[load.index]);
+	const auto& value = m_variables[load.index];
+	if (!value.has_value())
+	{
+		throw std::runtime_error("Variable has no value");
+	}
+
+	Push(*value);
 	return Flow::Next;
 }
 
@@ -169,7 +201,7 @@ Flow VirtualMachine::operator()(const op::Call& call)
 /**
  * Возвращает управление к инструкции после вызова функции.
  */
-Flow VirtualMachine::operator()(op::Return /*unused*/)
+Flow VirtualMachine::operator()([[maybe_unused]] op::Return ret)
 {
 	if (m_returnAddresses.empty())
 	{
@@ -181,7 +213,7 @@ Flow VirtualMachine::operator()(op::Return /*unused*/)
 	return Flow::Next;
 }
 
-Flow VirtualMachine::operator()(op::ReadInt /*unused*/)
+Flow VirtualMachine::operator()([[maybe_unused]] const op::ReadInt& readInt)
 {
 	m_values.push_back(ReadInt());
 	return Flow::Next;
@@ -203,14 +235,15 @@ std::int32_t VirtualMachine::ReadInt()
 	}
 
 	std::int32_t value = 0;
-	auto [ptr, ec] = std::from_chars(token.data(), token.data() + token.size(), value);
+	const auto* end = std::to_address(token.end());
+	const auto [ptr, ec] = std::from_chars(token.data(), end, value);
 
 	if (ec == std::errc::result_out_of_range)
 	{
 		throw std::runtime_error("Int overflow");
 	}
 
-	if (ec != std::errc{} || ptr != token.data() + token.size())
+	if (ec != std::errc{} || ptr != end)
 	{
 		throw std::runtime_error("Invalid integer input");
 	}

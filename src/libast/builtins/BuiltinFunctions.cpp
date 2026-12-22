@@ -31,6 +31,7 @@ static std::vector<std::unique_ptr<const BuiltinFunction>> MakeBuiltinFunctions(
 	return results;
 }
 
+const std::string ENTRY_POINT = "main";
 const std::string PRINTLN = "println";
 const std::string READ = "read";
 const std::string READINT = "readInt";

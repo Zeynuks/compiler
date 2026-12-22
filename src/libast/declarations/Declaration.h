@@ -2,7 +2,6 @@
 
 #include "../AstNode.h"
 #include "../attributes/AstAttribute.h"
-#include "libast/statements/Statement.h"
 #include "libtypes/ValueType.h"
 
 namespace ast
@@ -10,7 +9,7 @@ namespace ast
 /**
  * Абстрактный подкласс объявления/определения.
  */
-class Declaration : public Statement
+class Declaration : public AstNode
 {
 	AstAttribute<types::ValueType> m_resultType;
 

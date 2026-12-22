@@ -3,8 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <iosfwd>
-#include <stdexcept>
-#include <variant>
+#include <optional>
 #include <vector>
 
 #include "Instruction.h"
@@ -25,20 +24,21 @@ public:
 
 	void Run();
 
-	Flow operator()(op::Halt /*unused*/) const;
+	Flow operator()([[maybe_unused]] op::Halt halt) const;
 	Flow operator()(const op::Push& push);
-	Flow operator()(op::Negate /*unused*/);
-	Flow operator()(op::Println /*unused*/);
-	Flow operator()(op::Read /*unused*/);
+	Flow operator()([[maybe_unused]] const op::Negate& negate);
+	Flow operator()([[maybe_unused]] op::Drop drop);
+	Flow operator()([[maybe_unused]] const op::Println& println);
+	Flow operator()([[maybe_unused]] const op::Read& read);
 	Flow operator()(const op::Load& load);
 	Flow operator()(const op::Store& store);
 	Flow operator()(const op::Jump& jump);
 	Flow operator()(const op::Call& call);
-	Flow operator()(op::Return /*unused*/);
-	Flow operator()(op::ReadInt /*unused*/);
+	Flow operator()([[maybe_unused]] op::Return ret);
+	Flow operator()([[maybe_unused]] const op::ReadInt& readInt);
 
 	template <class Strategy>
-	Flow operator()(op::Binary<Strategy> /*unused*/)
+	Flow operator()([[maybe_unused]] const op::Binary<Strategy>& binary)
 	{
 		const auto right = Pop();
 		const auto left = Pop();
@@ -52,7 +52,7 @@ private:
 	std::istream* m_in;
 	std::ostream* m_out;
 	std::vector<std::int32_t> m_values;
-	std::vector<std::int32_t> m_variables;
+	std::vector<std::optional<std::int32_t>> m_variables;
 	std::vector<std::size_t> m_returnAddresses;
 
 	std::int32_t Pop();

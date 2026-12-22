@@ -2,13 +2,14 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
 
 #include "libast/Program.h"
-#include "libast/builtins/BuiltinFunction.h"
+#include "libast/declarations/AbstractFunctionDeclaration.h"
 #include "libast/declarations/FunctionDeclaration.h"
 #include "libast/declarations/PropertyDeclaration.h"
 #include "libast/expressions/Expression.h"
@@ -42,13 +43,13 @@ private:
 	std::unique_ptr<ast::Expression> ParseAdditiveExpression();
 	std::unique_ptr<ast::Expression> ParseMultiplicativeExpression();
 	std::unique_ptr<ast::Expression> ParsePrefixUnaryExpression();
-	std::unique_ptr<ast::Expression> ParsePostfixUnaryExpression();
 	std::unique_ptr<ast::Expression> ParsePrimaryExpression();
-	std::unique_ptr<ast::Expression> ParseCallSuffix(const ast::BuiltinFunction& function);
+	std::unique_ptr<ast::Expression> ParseLiteralOrGroup();
+	std::unique_ptr<ast::Expression> ParseArgument();
+	std::unique_ptr<ast::Expression> ParseCallSuffix(const ast::AbstractFunctionDeclaration& function, lex::SourceLocation location);
 	std::unique_ptr<ast::PropertyDeclaration> ParsePropertyDeclaration();
-	std::unique_ptr<ast::ParameterDeclaration> ParseParameterDeclaration();
+	std::unique_ptr<ast::ParameterDeclaration> ParseParameter();
 	std::unique_ptr<ast::Statement> ParseReturnStatement();
-	std::unique_ptr<ast::Expression> ParseUserFunctionCall(const ast::FunctionDeclaration& function);
 	bool ParseSeparator();
 
 	void RequireInteger(const ast::Expression& expression) const;
@@ -57,12 +58,13 @@ private:
 	void Expect(lex::TokenType type, std::string_view description) const;
 	void Expect(lex::TokenType type) const;
 	void Match(lex::TokenType type);
-	void MatchIdentifier(std::string_view expectedName);
+	lex::TokenType PeekType();
 	[[noreturn]] void Unexpected(std::string_view expected) const;
 	[[noreturn]] void Fail(std::string_view message) const;
 
 	lex::Lexer m_lexer;
 	lex::Token m_token;
+	std::optional<lex::Token> m_nextToken;
 	std::size_t m_expressionDepth = 0;
 	std::unordered_map<std::string, const ast::FunctionDeclaration*> m_functions;
 };

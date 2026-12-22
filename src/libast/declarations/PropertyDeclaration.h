@@ -10,7 +10,7 @@
 namespace ast
 {
 /**
- * Объявление локального свойства (val/var).
+ * Объявление свойства (val/var).
  */
 class PropertyDeclaration final : public AbstractVariableDeclaration
 {
@@ -27,7 +27,7 @@ public:
 
 	const std::string& TypeName() const;
 
-	bool IsMutable() const;
+	bool IsMutable() const override;
 
 	Expression* Initializer();
 

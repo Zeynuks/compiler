@@ -1,11 +1,13 @@
 #pragma once
 
 #include <memory>
+#include <variant>
 #include <vector>
 
 #include "ParameterDeclaration.h"
 
-#include "../statements/Statement.h"
+#include "../expressions/Expression.h"
+#include "../statements/BlockStatement.h"
 #include "./AbstractFunctionDeclaration.h"
 
 namespace ast
@@ -14,20 +16,24 @@ class AbstractVariableDeclaration;
 
 /**
  * Объявление функции. Тело функции - блок `{ ... }`
- * либо выражение после `=`, обёрнутое в ExpressionStatement.
+ * либо выражение после `=`.
  */
 class FunctionDeclaration final : public AbstractFunctionDeclaration
 {
+public:
+	using Body = std::variant<std::unique_ptr<Expression>, std::unique_ptr<BlockStatement>>;
+
+private:
 	std::string m_typeName;
 	std::vector<std::unique_ptr<ParameterDeclaration>> m_parameters;
-	std::unique_ptr<Statement> m_body;
+	Body m_body;
 
 public:
 	explicit FunctionDeclaration(
 		std::string_view name,
 		std::string_view typeName,
 		std::vector<std::unique_ptr<ParameterDeclaration>>&& parameters,
-		std::unique_ptr<Statement> body);
+		Body body);
 
 	bool HasTypeName() const;
 	const std::string& TypeName() const;
@@ -37,8 +43,8 @@ public:
 
 	AbstractVariableDeclaration& Parameter(std::size_t index);
 
-	const Statement& Body() const;
-	Statement& Body();
+	Expression* ExpressionBody();
+	BlockStatement& BlockBody();
 
 	void Accept(IAstVisitor& visitor) override;
 };

@@ -18,7 +18,7 @@ namespace lex
  * - имя идентификатора, в том числе в подстановке "$name";
  * - исходный текст недопустимой лексемы.
  */
-using TokenValue = std::variant<std::monostate, int32_t, double, char32_t, std::string>;
+using TokenValue = std::variant<std::monostate, std::int32_t, double, char32_t, std::string>;
 
 /**
  * Токен - одна лексема

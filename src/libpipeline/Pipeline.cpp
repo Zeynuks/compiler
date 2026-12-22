@@ -5,6 +5,7 @@
 #include "libcodegen/VmCodegen.h"
 #include "libparse/Parser.h"
 #include "libsemantic/SemanticAnalyzer.h"
+#include "libvm/VirtualMachine.h"
 
 namespace pipeline
 {
@@ -17,6 +18,13 @@ std::vector<vm::Instruction> Compile(std::string source)
 	analyzer.Analyze(*program);
 	codegen::VmCodegen codegen;
 	return codegen.Generate(*program);
+}
+
+void Run(std::string source, std::istream& input, std::ostream& output)
+{
+	const auto program = Compile(std::move(source));
+	vm::VirtualMachine machine(program, input, output);
+	machine.Run();
 }
 
 } // namespace pipeline

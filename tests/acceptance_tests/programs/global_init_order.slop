@@ -1,0 +1,4 @@
+fun identity(x: Int) = x;
+val first: Int = identity(1) + second;
+val second: Int = 2;
+fun main() = println(first)

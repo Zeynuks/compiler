@@ -5,22 +5,26 @@
 
 #include "AstNode.h"
 
-#include "declarations/Declaration.h"
+#include "declarations/FunctionDeclaration.h"
+#include "declarations/PropertyDeclaration.h"
 
 namespace ast
 {
 /**
- * Корень синтаксического дерева: последовательность объявлений верхнего уровня.
+ * Корень синтаксического дерева: объявления верхнего уровня.
  */
 class Program final : public AstNode
 {
-	std::vector<std::unique_ptr<Declaration>> m_declarations;
-
 public:
-	explicit Program(std::vector<std::unique_ptr<Declaration>>&& declarations);
-
-	const std::vector<std::unique_ptr<Declaration>>& Declarations() const;
-
+	using Properties = std::vector<std::unique_ptr<PropertyDeclaration>>;
+	using Functions = std::vector<std::unique_ptr<FunctionDeclaration>>;
+	Program(Properties globals, Functions functions);
+	const Properties& Globals() const { return m_globals; }
+	const Functions& FunctionDeclarations() const { return m_functions; }
 	void Accept(IAstVisitor& visitor) override;
+
+private:
+	Properties m_globals;
+	Functions m_functions;
 };
 } // namespace ast

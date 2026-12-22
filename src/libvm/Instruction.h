@@ -1,8 +1,14 @@
 #pragma once
 
+#include <concepts>
 #include <cstdint>
+#include <optional>
 #include <stdexcept>
+#include <utility>
 #include <variant>
+
+#include "common/SourceLocation.h"
+
 namespace vm
 {
 namespace op
@@ -20,6 +26,10 @@ struct Negate
 {
 };
 
+struct Drop
+{
+};
+
 struct Println
 {
 };
@@ -30,7 +40,7 @@ struct Read
 
 struct Load
 {
-	std::size_t index;
+	std::size_t index = 0;
 };
 
 struct Store
@@ -109,7 +119,7 @@ using Divide = Binary<DivideStrategy>;
 using Remainder = Binary<RemainderStrategy>;
 } // namespace op
 
-using Instruction = std::variant<
+using Operation = std::variant<
 	op::Halt,
 	op::Push,
 	op::Load,
@@ -120,10 +130,25 @@ using Instruction = std::variant<
 	op::Divide,
 	op::Remainder,
 	op::Negate,
+	op::Drop,
 	op::Println,
 	op::Read,
 	op::Jump,
 	op::Call,
 	op::Return,
 	op::ReadInt>;
+
+struct Instruction
+{
+	Operation operation;
+	std::optional<source::SourceLocation> location;
+
+	template <typename T>
+		requires std::constructible_from<Operation, T>
+	Instruction(T op, std::optional<source::SourceLocation> position = std::nullopt)
+		: operation(std::move(op))
+		, location(position)
+	{
+	}
+};
 } // namespace vm

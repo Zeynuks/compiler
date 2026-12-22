@@ -2,110 +2,26 @@
 #include <cstdlib>
 #include <exception>
 #include <iostream>
+#include <span>
 #include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "bytecode_utilities.h"
 
 #include "liblex/SourceFile.h"
 #include "libpipeline/Pipeline.h"
-#include "libvm/VirtualMachine.h"
-
-namespace
-{
-
-std::string FormatInstruction(const vm::Instruction& instruction)
-{
-	return std::visit([]<typename T0>(const T0& op) -> std::string {
-		using T = std::decay_t<T0>;
-
-		if constexpr (std::is_same_v<T, vm::op::Halt>)
-		{
-			return "HALT";
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Push>)
-		{
-			return std::format("PUSH {}", op.value);
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Load>)
-		{
-			return std::format("LOAD {}", op.index);
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Store>)
-		{
-			return std::format("STORE {}", op.index);
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Negate>)
-		{
-			return "NEGATE";
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Println>)
-		{
-			return "PRINTLN";
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Read>)
-		{
-			return "READ";
-		}
-		else if constexpr (std::is_same_v<T, vm::op::ReadInt>)
-		{
-			return "READINT";
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Jump>)
-		{
-			return std::format("JUMP {}", op.target);
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Call>)
-		{
-			return std::format("CALL {}", op.target);
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Return>)
-		{
-			return "RETURN";
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Add>)
-		{
-			return "ADD";
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Subtract>)
-		{
-			return "SUBTRACT";
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Multiply>)
-		{
-			return "MULTIPLY";
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Divide>)
-		{
-			return "DIVIDE";
-		}
-		else if constexpr (std::is_same_v<T, vm::op::Remainder>)
-		{
-			return "REMAINDER";
-		}
-		throw std::runtime_error("Unknown instruction");
-	},
-		instruction);
-}
-
-void PrintBytecode(const std::vector<vm::Instruction>& program)
-{
-	for (std::size_t i = 0; i < program.size(); ++i)
-	{
-		std::cout << std::format(
-			"{:04}  {}\n",
-			i,
-			FormatInstruction(program[i]));
-	}
-}
-
-} // namespace
 
 int main(int argc, char** argv)
 {
 	bool dumpBytecode = false;
 	std::string_view sourceFile;
 
-	for (int i = 1; i < argc; ++i)
+	const std::span args(argv, static_cast<std::size_t>(argc));
+	for (std::size_t i = 1; i < args.size(); ++i)
 	{
-		const std::string_view argument(argv[i]);
+		const std::string_view argument(args[i]);
 
 		if (argument == "--dump-bytecode")
 		{
@@ -135,22 +51,14 @@ int main(int argc, char** argv)
 
 	try
 	{
-		const auto program = pipeline::Compile(lex::ReadSourceFile(sourceFile));
-
 		if (dumpBytecode)
 		{
-			PrintBytecode(program);
-
-			if (!std::cout.flush())
-			{
-				throw std::runtime_error("Output error");
-			}
-
-			return EXIT_SUCCESS;
+			bcutil::PrintBytecode(pipeline::Compile(lex::ReadSourceFile(sourceFile)));
 		}
-
-		vm::VirtualMachine machine(program, std::cin, std::cout);
-		machine.Run();
+		else
+		{
+			pipeline::Run(lex::ReadSourceFile(sourceFile), std::cin, std::cout);
+		}
 
 		if (!std::cout.flush())
 		{
