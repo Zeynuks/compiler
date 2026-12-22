@@ -15,6 +15,7 @@
 #include "libast/statements/AssignmentStatement.h"
 #include "libast/statements/BlockStatement.h"
 #include "libast/statements/ExpressionStatement.h"
+#include "libast/statements/PropertyStatement.h"
 #include "libast/statements/ReturnStatement.h"
 
 namespace codegen
@@ -40,47 +41,30 @@ std::vector<vm::Instruction> VmCodegen::Generate(ast::Program& program)
 
 void VmCodegen::Visit(ast::Program& p)
 {
-	for (const auto& declaration : p.Declarations())
+	for (const auto& global : p.Globals())
 	{
-		if (auto* property = dynamic_cast<ast::PropertyDeclaration*>(declaration.get()))
+		m_globalVariableIndices.emplace(global->Name(), m_nextVariableIndex++);
+	}
+	for (const auto& function : p.FunctionDeclarations())
+	{
+		auto& indices = m_functionParameterIndices[function->Name()];
+		for (std::size_t i = 0; i < function->ParameterCount(); ++i)
 		{
-			const auto index = m_nextVariableIndex++;
-			m_globalVariableIndices.emplace(property->Name(), index);
+			indices.push_back(m_nextVariableIndex++);
 		}
 	}
-
-	for (const auto& declaration : p.Declarations())
+	for (const auto& global : p.Globals())
 	{
-		if (auto* function = dynamic_cast<ast::FunctionDeclaration*>(declaration.get()))
-		{
-			auto& indices = m_functionParameterIndices[function->Name()];
-
-			for (std::size_t i = 0; i < function->ParameterCount(); ++i)
-			{
-				indices.push_back(m_nextVariableIndex++);
-			}
-		}
-	}
-
-	for (const auto& declaration : p.Declarations())
-	{
-		if (dynamic_cast<ast::PropertyDeclaration*>(declaration.get()) != nullptr)
-		{
-			declaration->Accept(*this);
-		}
+		global->Accept(*this);
 	}
 
 	m_mainJumpIndex = m_program.size();
 	m_program.emplace_back(vm::op::Jump{ .target = 0 });
 
-	for (const auto& declaration : p.Declarations())
+	for (const auto& function : p.FunctionDeclarations())
 	{
-		if (dynamic_cast<ast::FunctionDeclaration*>(declaration.get()) != nullptr)
-		{
-			declaration->Accept(*this);
-		}
+		function->Accept(*this);
 	}
-
 	const auto mainIt = m_functionAddresses.find(ast::ENTRY_POINT);
 	if (mainIt == m_functionAddresses.end())
 	{
@@ -105,7 +89,7 @@ void VmCodegen::Visit(ast::Program& p)
 void VmCodegen::Visit(ast::FunctionDeclaration& d)
 {
 	m_inFunction = true;
-	m_needsImplicitReturn = true;
+	m_hasReturned = false;
 	m_currentFunction = d.Name();
 	m_localVariableIndices.clear();
 
@@ -116,13 +100,20 @@ void VmCodegen::Visit(ast::FunctionDeclaration& d)
 		d.Parameter(i).Accept(*this);
 	}
 
-	d.Body().Accept(*this);
+	if (auto* expression = d.ExpressionBody())
+	{
+		expression->Accept(*this);
+	}
+	else
+	{
+		d.BlockBody().Accept(*this);
+	}
 
 	if (d.Name() == ast::ENTRY_POINT)
 	{
 		m_program.emplace_back(vm::op::Halt{});
 	}
-	else if (m_needsImplicitReturn)
+	else
 	{
 		m_program.emplace_back(vm::op::Return{});
 	}
@@ -144,10 +135,9 @@ void VmCodegen::Visit(ast::BlockStatement& s)
 	for (const auto& statement : s.Statements())
 	{
 		statement->Accept(*this);
-		const auto* expression = dynamic_cast<const ast::ExpressionStatement*>(statement.get());
-		if (expression != nullptr && expression->GetExpression().ResultType().IsInt())
+		if (m_hasReturned)
 		{
-			m_program.emplace_back(vm::op::Drop{});
+			break;
 		}
 	}
 }
@@ -155,6 +145,10 @@ void VmCodegen::Visit(ast::BlockStatement& s)
 void VmCodegen::Visit(ast::ExpressionStatement& s)
 {
 	s.GetExpression().Accept(*this);
+	if (s.GetExpression().ResultType().IsInt())
+	{
+		m_program.emplace_back(vm::op::Drop{});
+	}
 }
 
 void VmCodegen::Visit(ast::LiteralExpression& e)
@@ -248,6 +242,8 @@ void VmCodegen::Visit(ast::UnaryMinusExpression& e)
 	m_program.emplace_back(vm::op::Negate{}, e.Location());
 }
 
+void VmCodegen::Visit(ast::PropertyStatement& s) { s.Property().Accept(*this); }
+
 void VmCodegen::Visit(ast::PropertyDeclaration& d)
 {
 	std::size_t index = 0;
@@ -327,20 +323,11 @@ void VmCodegen::Visit(ast::AssignmentStatement& s)
 
 void VmCodegen::Visit(ast::ReturnStatement& s)
 {
-	m_needsImplicitReturn = false;
-	if (s.GetExpression() != nullptr)
+	if (auto* value = s.GetExpression())
 	{
-		s.GetExpression()->Accept(*this);
+		value->Accept(*this);
 	}
-
-	if (m_currentFunction == ast::ENTRY_POINT)
-	{
-		m_program.emplace_back(vm::op::Halt{});
-	}
-	else
-	{
-		m_program.emplace_back(vm::op::Return{});
-	}
+	m_hasReturned = true;
 }
 
 } // namespace codegen

@@ -40,8 +40,8 @@ public:
 	void Analyze(const ast::Program& program);
 
 private:
-	void AnalyzeFunction(const ast::FunctionDeclaration& function);
-	void AnalyzeStatement(const ast::Statement& statement);
+	void AnalyzeFunction(ast::FunctionDeclaration& function);
+	void AnalyzeStatement(ast::Statement& statement);
 
 	void DeclareVariable(
 		Scope& scope,

@@ -33,6 +33,7 @@ public:
 	void Visit(ast::FunctionCallExpression& e) override;
 	void Visit(ast::BinaryOperationExpression& e) override;
 	void Visit(ast::UnaryMinusExpression& e) override;
+	void Visit(ast::PropertyStatement& s) override;
 	void Visit(ast::PropertyDeclaration& d) override;
 	void Visit(ast::VariableExpression& e) override;
 	void Visit(ast::AssignmentStatement& s) override;
@@ -54,7 +55,7 @@ private:
 	std::size_t m_nextVariableIndex = 0;
 	std::size_t m_mainJumpIndex = 0;
 	bool m_inFunction = false;
-	bool m_needsImplicitReturn = false;
+	bool m_hasReturned = false;
 	std::string m_currentFunction;
 };
 

@@ -7,7 +7,7 @@
 #include "libast/declarations/PropertyDeclaration.h"
 #include "libast/statements/AssignmentStatement.h"
 #include "libast/statements/BlockStatement.h"
-#include "libast/statements/ExpressionStatement.h"
+#include "libast/statements/PropertyStatement.h"
 #include "libast/statements/ReturnStatement.h"
 
 namespace semantic
@@ -17,31 +17,19 @@ void SemanticAnalyzer::Analyze(const ast::Program& program)
 {
 	m_globalScope.clear();
 
-	for (const auto& declaration : program.Declarations())
+	for (const auto& property : program.Globals())
 	{
-		const auto* property = dynamic_cast<const ast::PropertyDeclaration*>(declaration.get());
-
-		if (property == nullptr)
-		{
-			continue;
-		}
-
 		DeclareVariable(m_globalScope, *property, property->IsMutable());
 	}
 
-	for (const auto& declaration : program.Declarations())
+	for (const auto& function : program.FunctionDeclarations())
 	{
-		const auto* function = dynamic_cast<const ast::FunctionDeclaration*>(declaration.get());
-
-		if (function != nullptr)
-		{
-			AnalyzeFunction(*function);
-		}
+		AnalyzeFunction(*function);
 	}
 }
 
 void SemanticAnalyzer::AnalyzeFunction(
-	const ast::FunctionDeclaration& function)
+	ast::FunctionDeclaration& function)
 {
 	m_localScope.clear();
 
@@ -51,16 +39,16 @@ void SemanticAnalyzer::AnalyzeFunction(
 	}
 
 	const bool returnsInt = function.ResultType().IsInt();
-	if (const auto* body = dynamic_cast<const ast::ExpressionStatement*>(&function.Body()))
+	if (const auto* body = function.ExpressionBody())
 	{
-		if (body->GetExpression().ResultType().IsInt() != returnsInt)
+		if (body->ResultType().IsInt() != returnsInt)
 		{
 			throw std::runtime_error(std::format("Invalid result type for '{}'", function.Name()));
 		}
 		return;
 	}
 
-	const auto& block = dynamic_cast<const ast::BlockStatement&>(function.Body());
+	const auto& block = function.BlockBody();
 	bool hasReturn = false;
 	for (const auto& statement : block.Statements())
 	{
@@ -80,11 +68,12 @@ void SemanticAnalyzer::AnalyzeFunction(
 	}
 }
 
-void SemanticAnalyzer::AnalyzeStatement(const ast::Statement& statement)
+void SemanticAnalyzer::AnalyzeStatement(ast::Statement& statement)
 {
-	if (const auto* property = dynamic_cast<const ast::PropertyDeclaration*>(&statement))
+	if (auto* local = dynamic_cast<ast::PropertyStatement*>(&statement))
 	{
-		DeclareVariable(m_localScope, *property, property->IsMutable());
+		auto& property = local->Property();
+		DeclareVariable(m_localScope, property, property.IsMutable());
 		return;
 	}
 

@@ -8,6 +8,7 @@
 #include <catch2/matchers/catch_matchers_contains.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include "libpipeline/Pipeline.h"
 #include "libvm/Instruction.h"
 #include "libvm/VirtualMachine.h"
 
@@ -396,4 +397,12 @@ TEST_CASE("Drop удаляет только верхнее значение ст
 		vm::op::Halt{},
 	};
 	REQUIRE(RunProgram(program) == "40\n");
+}
+
+TEST_CASE("Явный return в main завершает программу одной инструкцией halt", "[Acceptance]")
+{
+	const auto program = pipeline::Compile("fun main() { return; println(1) }");
+	REQUIRE(program.size() == 2);
+	REQUIRE(std::holds_alternative<vm::op::Jump>(program.front().operation));
+	REQUIRE(std::holds_alternative<vm::op::Halt>(program.back().operation));
 }

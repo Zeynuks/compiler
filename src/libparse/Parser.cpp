@@ -17,6 +17,7 @@
 #include "libast/statements/AssignmentStatement.h"
 #include "libast/statements/ExpressionStatement.h"
 #include "libast/statements/ReturnStatement.h"
+#include "libast/statements/PropertyStatement.h"
 #include "libtypes/ValueType.h"
 
 namespace parse
@@ -58,13 +59,14 @@ std::unique_ptr<ast::Program> Parser::ParseProgram()
 {
 	ParseSeparator();
 
-	std::vector<std::unique_ptr<ast::Declaration>> declarations;
+	ast::Program::Properties globals;
+	ast::Program::Functions functions;
 
 	while (m_token.type != TokenType::EndOfFile)
 	{
 		if (m_token.type == TokenType::Val || m_token.type == TokenType::Var)
 		{
-			declarations.push_back(ParsePropertyDeclaration());
+			globals.push_back(ParsePropertyDeclaration());
 		}
 		else if (m_token.type == TokenType::Fun)
 		{
@@ -76,7 +78,7 @@ std::unique_ptr<ast::Program> Parser::ParseProgram()
 
 			m_functions.emplace(function->Name(), function.get());
 
-			declarations.push_back(std::move(function));
+			functions.push_back(std::move(function));
 		}
 		else
 		{
@@ -94,7 +96,7 @@ std::unique_ptr<ast::Program> Parser::ParseProgram()
 		Fail("Missing main function");
 	}
 
-	return std::make_unique<ast::Program>(std::move(declarations));
+	return std::make_unique<ast::Program>(std::move(globals), std::move(functions));
 }
 
 /**
@@ -149,7 +151,7 @@ std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 		}
 	}
 
-	std::unique_ptr<ast::Statement> body;
+	ast::FunctionDeclaration::Body body;
 
 	if (Accept(TokenType::Assign))
 	{
@@ -160,8 +162,7 @@ std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 			resultType = expression->ResultType();
 		}
 
-		body = std::make_unique<ast::ExpressionStatement>(
-			std::move(expression));
+		body = std::move(expression);
 	}
 	else
 	{
@@ -213,7 +214,7 @@ std::unique_ptr<ast::Statement> Parser::ParseStatement()
 
 	if (m_token.type == TokenType::Val || m_token.type == TokenType::Var)
 	{
-		return ParsePropertyDeclaration();
+		return std::make_unique<ast::PropertyStatement>(ParsePropertyDeclaration());
 	}
 
 	if (m_token.type == TokenType::Identifier && PeekType() == TokenType::Assign)
