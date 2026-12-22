@@ -230,7 +230,8 @@ std::unique_ptr<ast::Statement> Parser::ParseStatement()
 	return std::make_unique<ast::ExpressionStatement>(ParseExpression());
 }
 
-std::unique_ptr<ast::Expression> Parser::ParseExpression() /* NOLINT(misc-no-recursion) */
+/* NOLINTNEXTLINE(misc-no-recursion) */
+std::unique_ptr<ast::Expression> Parser::ParseExpression()
 {
 	return ParseAdditiveExpression();
 }
@@ -282,7 +283,8 @@ std::unique_ptr<ast::Expression> Parser::ParseMultiplicativeExpression()
 	}
 }
 
-std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression() /* NOLINT(misc-no-recursion) */
+/* NOLINTNEXTLINE(misc-no-recursion) */
+std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression()
 {
 	if (m_expressionDepth == MAX_EXPRESSION_DEPTH)
 	{
@@ -351,7 +353,8 @@ std::unique_ptr<ast::Expression> Parser::ParsePrimaryExpression()
 	return MakeIntExpression<ast::VariableExpression>(location, name);
 }
 
-std::unique_ptr<ast::Expression> Parser::ParseLiteralOrGroup() /* NOLINT(misc-no-recursion) */
+/* NOLINTNEXTLINE(misc-no-recursion) */
+std::unique_ptr<ast::Expression> Parser::ParseLiteralOrGroup()
 {
 	switch (m_token.type)
 	{
@@ -371,14 +374,16 @@ std::unique_ptr<ast::Expression> Parser::ParseLiteralOrGroup() /* NOLINT(misc-no
 	}
 }
 
-std::unique_ptr<ast::Expression> Parser::ParseArgument() /* NOLINT(misc-no-recursion) */
+/* NOLINTNEXTLINE(misc-no-recursion) */
+std::unique_ptr<ast::Expression> Parser::ParseArgument()
 {
 	auto argument = ParseExpression();
 	RequireInteger(*argument);
 	return argument;
 }
 
-std::unique_ptr<ast::Expression> Parser::ParseCallSuffix(const ast::AbstractFunctionDeclaration& function, lex::SourceLocation location) /* NOLINT(misc-no-recursion) */
+/* NOLINTNEXTLINE(misc-no-recursion) */
+std::unique_ptr<ast::Expression> Parser::ParseCallSuffix(const ast::AbstractFunctionDeclaration& function, lex::SourceLocation location)
 {
 	Match(TokenType::LeftParen);
 	std::vector<std::unique_ptr<ast::Expression>> arguments;
