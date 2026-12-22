@@ -15,5 +15,6 @@ public:
 	explicit AbstractVariableDeclaration(std::string_view name);
 
 	const std::string& Name() const;
+	virtual bool IsMutable() const = 0;
 };
 } // namespace ast

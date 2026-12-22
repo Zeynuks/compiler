@@ -3,99 +3,149 @@
 #include <format>
 #include <stdexcept>
 
+#include "libast/Program.h"
 #include "libast/declarations/FunctionDeclaration.h"
 #include "libast/declarations/PropertyDeclaration.h"
+#include "libast/expressions/BinaryOperationExpression.h"
+#include "libast/expressions/FunctionCallExpression.h"
+#include "libast/expressions/LiteralExpression.h"
+#include "libast/expressions/UnaryMinusExpression.h"
+#include "libast/expressions/VariableExpression.h"
 #include "libast/statements/AssignmentStatement.h"
 #include "libast/statements/BlockStatement.h"
+#include "libast/statements/ExpressionStatement.h"
 #include "libast/statements/PropertyStatement.h"
 #include "libast/statements/ReturnStatement.h"
 
 namespace semantic
 {
-
-void SemanticAnalyzer::Analyze(const ast::Program& program)
+void SemanticAnalyzer::Analyze(ast::Program& program)
 {
 	m_globalScope.clear();
+	m_localScope.clear();
+	program.Accept(*this);
+}
 
+void SemanticAnalyzer::Visit(ast::Program& program)
+{
+	// Все глобальные имена видны до вычисления первого инициализатора.
 	for (const auto& property : program.Globals())
 	{
-		DeclareVariable(m_globalScope, *property, property->IsMutable());
+		DeclareVariable(m_globalScope, *property);
 	}
-
+	for (const auto& property : program.Globals())
+	{
+		property->Accept(*this);
+	}
 	for (const auto& function : program.FunctionDeclarations())
 	{
-		AnalyzeFunction(*function);
+		function->Accept(*this);
 	}
 }
 
-void SemanticAnalyzer::AnalyzeFunction(
-	ast::FunctionDeclaration& function)
+void SemanticAnalyzer::Visit(ast::FunctionDeclaration& function)
 {
 	m_localScope.clear();
-
+	m_function = &function;
+	m_hasReturn = false;
 	for (std::size_t i = 0; i < function.ParameterCount(); ++i)
 	{
-		DeclareVariable(m_localScope, function.Parameter(i), true);
+		function.Parameter(i).Accept(*this);
 	}
-
-	const bool returnsInt = function.ResultType().IsInt();
-	if (const auto* body = function.ExpressionBody())
+	if (auto* body = function.ExpressionBody())
 	{
-		if (body->ResultType().IsInt() != returnsInt)
+		body->Accept(*this);
+		if (body->ResultType().IsInt() != function.ResultType().IsInt())
 		{
 			throw std::runtime_error(std::format("Invalid result type for '{}'", function.Name()));
 		}
-		return;
 	}
+	else
+	{
+		function.BlockBody().Accept(*this);
+		if (function.ResultType().IsInt() && !m_hasReturn)
+		{
+			throw std::runtime_error(std::format("Missing return value for '{}'", function.Name()));
+		}
+	}
+}
 
-	const auto& block = function.BlockBody();
-	bool hasReturn = false;
+void SemanticAnalyzer::Visit(ast::ParameterDeclaration& parameter) { DeclareVariable(m_localScope, parameter); }
+
+void SemanticAnalyzer::Visit(ast::BlockStatement& block)
+{
 	for (const auto& statement : block.Statements())
 	{
-		if (const auto* result = dynamic_cast<const ast::ReturnStatement*>(statement.get()))
-		{
-			hasReturn = true;
-			if ((result->GetExpression() != nullptr) != returnsInt)
-			{
-				throw std::runtime_error(std::format("Invalid return value for '{}'", function.Name()));
-			}
-		}
-		AnalyzeStatement(*statement);
-	}
-	if (returnsInt && !hasReturn)
-	{
-		throw std::runtime_error(std::format("Missing return value for '{}'", function.Name()));
+		statement->Accept(*this);
 	}
 }
 
-void SemanticAnalyzer::AnalyzeStatement(ast::Statement& statement)
+void SemanticAnalyzer::Visit(ast::ReturnStatement& statement)
 {
-	if (auto* local = dynamic_cast<ast::PropertyStatement*>(&statement))
+	m_hasReturn = true;
+	auto* value = statement.GetExpression();
+	if ((value != nullptr) != m_function->ResultType().IsInt())
 	{
-		auto& property = local->Property();
-		DeclareVariable(m_localScope, property, property.IsMutable());
-		return;
+		throw std::runtime_error(std::format("Invalid return value for '{}'", m_function->Name()));
 	}
-
-	if (const auto* assignment = dynamic_cast<const ast::AssignmentStatement*>(&statement))
+	if (value != nullptr)
 	{
-		const auto& name = assignment->GetVariable().Name();
-		const auto& variable = FindVariable(name);
-
-		if (!variable.isMutable)
-		{
-			throw std::runtime_error(
-				std::format("Cannot assign to immutable property '{}'", name));
-		}
+		value->Accept(*this);
 	}
 }
+
+void SemanticAnalyzer::Visit(ast::PropertyDeclaration& property)
+{
+	if (auto* initializer = property.Initializer())
+	{
+		initializer->Accept(*this);
+	}
+}
+
+void SemanticAnalyzer::Visit(ast::PropertyStatement& statement)
+{
+	statement.Property().Accept(*this);
+	DeclareVariable(m_localScope, statement.Property());
+}
+
+void SemanticAnalyzer::Visit(ast::AssignmentStatement& statement)
+{
+	auto& target = statement.GetVariable();
+	target.Accept(*this);
+	if (!target.Variable().IsMutable())
+	{
+		throw std::runtime_error(std::format("Cannot assign to immutable property '{}'", target.Name()));
+	}
+	statement.GetExpression().Accept(*this);
+}
+
+void SemanticAnalyzer::Visit(ast::VariableExpression& variable) { variable.InitVariable(FindVariable(variable.Name())); }
+
+void SemanticAnalyzer::Visit(ast::ExpressionStatement& statement) { statement.GetExpression().Accept(*this); }
+
+void SemanticAnalyzer::Visit(ast::BinaryOperationExpression& expression)
+{
+	expression.Left().Accept(*this);
+	expression.Right().Accept(*this);
+}
+
+void SemanticAnalyzer::Visit(ast::UnaryMinusExpression& expression) { expression.Operand().Accept(*this); }
+
+void SemanticAnalyzer::Visit(ast::FunctionCallExpression& call)
+{
+	for (const auto& argument : call.Arguments())
+	{
+		argument->Accept(*this);
+	}
+}
+
+void SemanticAnalyzer::Visit(ast::LiteralExpression& /*unused*/) {}
 
 void SemanticAnalyzer::DeclareVariable(
 	Scope& scope,
-	const ast::AbstractVariableDeclaration& declaration,
-	const bool isMutable)
+	const ast::AbstractVariableDeclaration& declaration)
 {
-	const auto [it, inserted] = scope.emplace(declaration.Name(), VariableInfo{ isMutable });
+	const auto [it, inserted] = scope.emplace(declaration.Name(), &declaration);
 
 	if (!inserted)
 	{
@@ -103,17 +153,17 @@ void SemanticAnalyzer::DeclareVariable(
 	}
 }
 
-const SemanticAnalyzer::VariableInfo&
+const ast::AbstractVariableDeclaration&
 SemanticAnalyzer::FindVariable(const std::string& name) const
 {
 	if (const auto it = m_localScope.find(name); it != m_localScope.end())
 	{
-		return it->second;
+		return *it->second;
 	}
 
 	if (const auto it = m_globalScope.find(name); it != m_globalScope.end())
 	{
-		return it->second;
+		return *it->second;
 	}
 
 	throw std::runtime_error(std::format("Unknown variable '{}'", name));

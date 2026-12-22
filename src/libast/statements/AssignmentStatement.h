@@ -22,7 +22,7 @@ public:
 		std::unique_ptr<VariableExpression>&& variable,
 		std::unique_ptr<Expression>&& expression);
 
-	const VariableExpression& GetVariable() const;
+	VariableExpression& GetVariable();
 	Expression& GetExpression();
 
 	void Accept(IAstVisitor& visitor) override;

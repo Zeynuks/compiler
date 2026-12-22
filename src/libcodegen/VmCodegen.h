@@ -46,17 +46,14 @@ private:
 		std::string functionName;
 	};
 
+	std::size_t Slot(const ast::AbstractVariableDeclaration& variable);
+
 	std::vector<vm::Instruction> m_program;
-	std::unordered_map<std::string, std::size_t> m_globalVariableIndices;
-	std::unordered_map<std::string, std::size_t> m_localVariableIndices;
-	std::unordered_map<std::string, std::vector<std::size_t>> m_functionParameterIndices;
+	std::unordered_map<const ast::AbstractVariableDeclaration*, std::size_t> m_slots;
 	std::unordered_map<std::string, std::size_t> m_functionAddresses;
 	std::vector<PendingCall> m_pendingCalls;
-	std::size_t m_nextVariableIndex = 0;
-	std::size_t m_mainJumpIndex = 0;
-	bool m_inFunction = false;
+
 	bool m_hasReturned = false;
-	std::string m_currentFunction;
 };
 
 } // namespace codegen

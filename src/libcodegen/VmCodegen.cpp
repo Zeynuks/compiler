@@ -1,4 +1,3 @@
-
 #include "VmCodegen.h"
 
 #include <stdexcept>
@@ -24,16 +23,9 @@ namespace codegen
 std::vector<vm::Instruction> VmCodegen::Generate(ast::Program& program)
 {
 	m_program.clear();
-	m_globalVariableIndices.clear();
-	m_localVariableIndices.clear();
-	m_functionParameterIndices.clear();
+	m_slots.clear();
 	m_functionAddresses.clear();
 	m_pendingCalls.clear();
-
-	m_nextVariableIndex = 0;
-	m_mainJumpIndex = 0;
-	m_inFunction = false;
-	m_currentFunction.clear();
 
 	program.Accept(*this);
 	return std::move(m_program);
@@ -43,22 +35,21 @@ void VmCodegen::Visit(ast::Program& p)
 {
 	for (const auto& global : p.Globals())
 	{
-		m_globalVariableIndices.emplace(global->Name(), m_nextVariableIndex++);
+		Slot(*global);
 	}
 	for (const auto& function : p.FunctionDeclarations())
 	{
-		auto& indices = m_functionParameterIndices[function->Name()];
 		for (std::size_t i = 0; i < function->ParameterCount(); ++i)
 		{
-			indices.push_back(m_nextVariableIndex++);
+			function->Parameter(i).Accept(*this);
 		}
 	}
+
 	for (const auto& global : p.Globals())
 	{
 		global->Accept(*this);
 	}
-
-	m_mainJumpIndex = m_program.size();
+	const auto mainJumpIndex = m_program.size();
 	m_program.emplace_back(vm::op::Jump{ .target = 0 });
 
 	for (const auto& function : p.FunctionDeclarations())
@@ -71,7 +62,7 @@ void VmCodegen::Visit(ast::Program& p)
 		throw std::logic_error("Function 'main' not found in VM codegen");
 	}
 
-	std::get<vm::op::Jump>(m_program[m_mainJumpIndex].operation).target = mainIt->second;
+	std::get<vm::op::Jump>(m_program[mainJumpIndex].operation).target = mainIt->second;
 
 	for (const auto& pendingCall : m_pendingCalls)
 	{
@@ -88,18 +79,8 @@ void VmCodegen::Visit(ast::Program& p)
 
 void VmCodegen::Visit(ast::FunctionDeclaration& d)
 {
-	m_inFunction = true;
 	m_hasReturned = false;
-	m_currentFunction = d.Name();
-	m_localVariableIndices.clear();
-
 	m_functionAddresses.emplace(d.Name(), m_program.size());
-
-	for (std::size_t i = 0; i < d.ParameterCount(); ++i)
-	{
-		d.Parameter(i).Accept(*this);
-	}
-
 	if (auto* expression = d.ExpressionBody())
 	{
 		expression->Accept(*this);
@@ -108,7 +89,6 @@ void VmCodegen::Visit(ast::FunctionDeclaration& d)
 	{
 		d.BlockBody().Accept(*this);
 	}
-
 	if (d.Name() == ast::ENTRY_POINT)
 	{
 		m_program.emplace_back(vm::op::Halt{});
@@ -117,18 +97,9 @@ void VmCodegen::Visit(ast::FunctionDeclaration& d)
 	{
 		m_program.emplace_back(vm::op::Return{});
 	}
-
-	m_localVariableIndices.clear();
-	m_currentFunction.clear();
-	m_inFunction = false;
 }
 
-void VmCodegen::Visit(ast::ParameterDeclaration& d)
-{
-	const auto& indices = m_functionParameterIndices.at(m_currentFunction);
-	const auto index = m_localVariableIndices.size();
-	m_localVariableIndices.emplace(d.Name(), indices.at(index));
-}
+void VmCodegen::Visit(ast::ParameterDeclaration& d) { Slot(d); }
 
 void VmCodegen::Visit(ast::BlockStatement& s)
 {
@@ -183,25 +154,10 @@ void VmCodegen::Visit(ast::FunctionCallExpression& e)
 		return;
 	}
 
-	const auto parameterIt = m_functionParameterIndices.find(name);
-	if (parameterIt == m_functionParameterIndices.end())
+	for (std::size_t i = e.Function().ParameterCount(); i > 0; --i)
 	{
-		throw std::logic_error("Unknown function '" + name + "' in VM codegen");
+		m_program.emplace_back(vm::op::Store{ .index = m_slots.at(&e.Function().Parameter(i - 1)) });
 	}
-
-	const auto& parameterIndices = parameterIt->second;
-
-	if (parameterIndices.size() != e.Arguments().size())
-	{
-		throw std::logic_error("Invalid argument count for function '" + name + "'");
-	}
-
-	for (std::size_t i = parameterIndices.size(); i > 0; --i)
-	{
-		m_program.emplace_back(vm::op::Store{
-			.index = parameterIndices[i - 1] });
-	}
-
 	const auto instructionIndex = m_program.size();
 	m_program.emplace_back(vm::op::Call{ .target = 0 });
 
@@ -242,27 +198,15 @@ void VmCodegen::Visit(ast::UnaryMinusExpression& e)
 	m_program.emplace_back(vm::op::Negate{}, e.Location());
 }
 
+std::size_t VmCodegen::Slot(const ast::AbstractVariableDeclaration& variable)
+{
+	return m_slots.try_emplace(&variable, m_slots.size()).first->second;
+}
+
 void VmCodegen::Visit(ast::PropertyStatement& s) { s.Property().Accept(*this); }
 
 void VmCodegen::Visit(ast::PropertyDeclaration& d)
 {
-	std::size_t index = 0;
-
-	if (m_inFunction)
-	{
-		index = m_nextVariableIndex++;
-	}
-	else
-	{
-		const auto it = m_globalVariableIndices.find(d.Name());
-		if (it == m_globalVariableIndices.end())
-		{
-			throw std::logic_error("Unknown global variable '" + d.Name() + "'");
-		}
-
-		index = it->second;
-	}
-
 	if (d.Initializer() != nullptr)
 	{
 		d.Initializer()->Accept(*this);
@@ -272,53 +216,18 @@ void VmCodegen::Visit(ast::PropertyDeclaration& d)
 		m_program.emplace_back(vm::op::Push{ .value = 0 });
 	}
 
-	if (m_inFunction)
-	{
-		m_localVariableIndices.emplace(d.Name(), index);
-	}
-	m_program.emplace_back(vm::op::Store{ .index = index });
+	m_program.emplace_back(vm::op::Store{ .index = Slot(d) });
 }
 
 void VmCodegen::Visit(ast::VariableExpression& e)
 {
-	if (const auto it = m_localVariableIndices.find(e.Name());
-		it != m_localVariableIndices.end())
-	{
-		m_program.emplace_back(vm::op::Load{ .index = it->second }, e.Location());
-		return;
-	}
-
-	if (const auto it = m_globalVariableIndices.find(e.Name());
-		it != m_globalVariableIndices.end())
-	{
-		m_program.emplace_back(vm::op::Load{ .index = it->second }, e.Location());
-		return;
-	}
-
-	throw std::logic_error("Unknown variable '" + e.Name() + "' in VM codegen");
+	m_program.emplace_back(vm::op::Load{ .index = m_slots.at(&e.Variable()) }, e.Location());
 }
 
 void VmCodegen::Visit(ast::AssignmentStatement& s)
 {
-	const auto& name = s.GetVariable().Name();
-
-	if (const auto it = m_localVariableIndices.find(name);
-		it != m_localVariableIndices.end())
-	{
-		s.GetExpression().Accept(*this);
-		m_program.emplace_back(vm::op::Store{ .index = it->second });
-		return;
-	}
-
-	if (const auto it = m_globalVariableIndices.find(name);
-		it != m_globalVariableIndices.end())
-	{
-		s.GetExpression().Accept(*this);
-		m_program.emplace_back(vm::op::Store{ .index = it->second });
-		return;
-	}
-
-	throw std::logic_error("Unknown variable '" + name + "' in VM codegen");
+	s.GetExpression().Accept(*this);
+	m_program.emplace_back(vm::op::Store{ .index = m_slots.at(&s.GetVariable().Variable()) });
 }
 
 void VmCodegen::Visit(ast::ReturnStatement& s)

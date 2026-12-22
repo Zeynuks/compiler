@@ -12,7 +12,7 @@ AssignmentStatement::AssignmentStatement(
 {
 }
 
-const VariableExpression& AssignmentStatement::GetVariable() const
+VariableExpression& AssignmentStatement::GetVariable()
 {
 	return *m_variable;
 }
