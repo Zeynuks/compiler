@@ -7,6 +7,8 @@
 #include "libast/declarations/PropertyDeclaration.h"
 #include "libast/statements/AssignmentStatement.h"
 #include "libast/statements/BlockStatement.h"
+#include "libast/statements/ExpressionStatement.h"
+#include "libast/statements/ReturnStatement.h"
 
 namespace semantic
 {
@@ -48,20 +50,38 @@ void SemanticAnalyzer::AnalyzeFunction(
 		DeclareVariable(m_localScope, function.Parameter(i), true);
 	}
 
-	AnalyzeStatement(function.Body());
-}
-
-void SemanticAnalyzer::AnalyzeStatement(const ast::Statement& statement)
-{
-	if (const auto* block = dynamic_cast<const ast::BlockStatement*>(&statement))
+	const bool returnsInt = function.ResultType().IsInt();
+	if (const auto* body = dynamic_cast<const ast::ExpressionStatement*>(&function.Body()))
 	{
-		for (const auto& child : block->Statements())
+		if (body->GetExpression().ResultType().IsInt() != returnsInt)
 		{
-			AnalyzeStatement(*child);
+			throw std::runtime_error(std::format("Invalid result type for '{}'", function.Name()));
 		}
 		return;
 	}
 
+	const auto& block = dynamic_cast<const ast::BlockStatement&>(function.Body());
+	bool hasReturn = false;
+	for (const auto& statement : block.Statements())
+	{
+		if (const auto* result = dynamic_cast<const ast::ReturnStatement*>(statement.get()))
+		{
+			hasReturn = true;
+			if ((result->GetExpression() != nullptr) != returnsInt)
+			{
+				throw std::runtime_error(std::format("Invalid return value for '{}'", function.Name()));
+			}
+		}
+		AnalyzeStatement(*statement);
+	}
+	if (returnsInt && !hasReturn)
+	{
+		throw std::runtime_error(std::format("Missing return value for '{}'", function.Name()));
+	}
+}
+
+void SemanticAnalyzer::AnalyzeStatement(const ast::Statement& statement)
+{
 	if (const auto* property = dynamic_cast<const ast::PropertyDeclaration*>(&statement))
 	{
 		DeclareVariable(m_localScope, *property, property->IsMutable());

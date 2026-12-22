@@ -1,0 +1,2 @@
+fun f(): Int = println(1)
+fun main() {}
