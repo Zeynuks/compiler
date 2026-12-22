@@ -1,6 +1,7 @@
 add_executable(
     acceptance_tests
 
+    AcceptanceCodegen.cpp
     AcceptanceRunner.cpp
     AcceptanceVM.cpp
 )

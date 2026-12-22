@@ -1,0 +1,12 @@
+fun next(n: Int): Int {
+    n = n + 1;
+    return n;
+}
+val first: Int = 10;
+val second: Int = next(first);
+fun main() {
+    println(first);
+    println(second);
+    println(next(second));
+    println(second);
+}

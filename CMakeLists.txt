@@ -42,6 +42,7 @@ add_subdirectory(src/libtypes)
 add_subdirectory(src/libcodegen)
 add_subdirectory(src/libpipeline)
 add_subdirectory(src/compiler)
+add_subdirectory(src/libsemantic)
 
 # Подключаем каталоги тестов этого проекта.
 add_subdirectory(tests/liblex_tests)

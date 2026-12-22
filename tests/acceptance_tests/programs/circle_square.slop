@@ -1,0 +1,8 @@
+val piHundredths: Int = 314;
+
+fun circle(radius: Int): Int = piHundredths * radius * radius / 100;
+
+fun main() {
+    val radius: Int = readInt();
+    println(circle(radius));
+}

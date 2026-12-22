@@ -25,6 +25,8 @@ add_library(
     declarations/FunctionDeclaration.cpp
     declarations/ParameterDeclaration.h
     declarations/ParameterDeclaration.cpp
+    declarations/PropertyDeclaration.cpp
+    declarations/PropertyDeclaration.h
 
     expressions/BinaryOperation.h
     expressions/BinaryOperation.cpp
@@ -38,12 +40,19 @@ add_library(
     expressions/LiteralExpression.cpp
     expressions/UnaryMinusExpression.h
     expressions/UnaryMinusExpression.cpp
+    expressions/VariableExpression.cpp
+    expressions/VariableExpression.h
 
     statements/BlockStatement.h
     statements/BlockStatement.cpp
     statements/ExpressionStatement.h
     statements/ExpressionStatement.cpp
     statements/Statement.h
+    statements/PropertyStatement.h
+    statements/AssignmentStatement.cpp
+    statements/AssignmentStatement.h
+    statements/ReturnStatement.cpp
+    statements/ReturnStatement.h
 )
 
 # Заголовки библиотеки доступны другим проектам.

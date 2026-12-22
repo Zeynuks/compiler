@@ -1,0 +1,8 @@
+fun difference(a: Int, b: Int) = a - b;
+fun main() {
+    var zero: Int;
+    println(zero);
+    println(difference(readInt(), readInt()));
+    return;
+    println(0);
+}

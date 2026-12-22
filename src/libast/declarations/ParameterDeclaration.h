@@ -20,6 +20,7 @@ public:
 	types::ValueType DeclaredType() const;
 	void InitDeclaredType(types::ValueType type);
 
+	bool IsMutable() const override { return true; }
 	void Accept(IAstVisitor& visitor) override;
 };
 } // namespace ast

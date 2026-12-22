@@ -1,0 +1,11 @@
+var count: Int;
+fun count(count: Int): Int = count + 1;
+fun increment(step: Int) {
+    count = count + step;
+}
+fun main() {
+    increment(4);
+    increment(3);
+    println(count(count));
+    println(count);
+}

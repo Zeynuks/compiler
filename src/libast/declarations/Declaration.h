@@ -1,9 +1,8 @@
 #pragma once
 
-#include "libtypes/ValueType.h"
-
 #include "../AstNode.h"
 #include "../attributes/AstAttribute.h"
+#include "libtypes/ValueType.h"
 
 namespace ast
 {
