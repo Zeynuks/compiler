@@ -64,7 +64,7 @@ void VmCodegen::Visit(ast::Program& p)
 
 	for (const auto& declaration : p.Declarations())
 	{
-		if (dynamic_cast<ast::PropertyDeclaration*>(declaration.get()))
+		if (dynamic_cast<ast::PropertyDeclaration*>(declaration.get()) != nullptr)
 		{
 			declaration->Accept(*this);
 		}
@@ -75,7 +75,7 @@ void VmCodegen::Visit(ast::Program& p)
 
 	for (const auto& declaration : p.Declarations())
 	{
-		if (dynamic_cast<ast::FunctionDeclaration*>(declaration.get()))
+		if (dynamic_cast<ast::FunctionDeclaration*>(declaration.get()) != nullptr)
 		{
 			declaration->Accept(*this);
 		}
@@ -87,7 +87,7 @@ void VmCodegen::Visit(ast::Program& p)
 		throw std::logic_error("Function 'main' not found in VM codegen");
 	}
 
-	std::get<vm::op::Jump>(m_program[m_mainJumpIndex]).target = mainIt->second;
+	std::get<vm::op::Jump>(m_program[m_mainJumpIndex].operation).target = mainIt->second;
 
 	for (const auto& pendingCall : m_pendingCalls)
 	{
@@ -98,7 +98,7 @@ void VmCodegen::Visit(ast::Program& p)
 				"Unknown function '" + pendingCall.functionName + "' in VM codegen");
 		}
 
-		std::get<vm::op::Call>(m_program[pendingCall.instructionIndex]).target = functionIt->second;
+		std::get<vm::op::Call>(m_program[pendingCall.instructionIndex].operation).target = functionIt->second;
 	}
 }
 
@@ -173,19 +173,19 @@ void VmCodegen::Visit(ast::FunctionCallExpression& e)
 
 	if (name == ast::PRINTLN)
 	{
-		m_program.emplace_back(vm::op::Println{});
+		m_program.emplace_back(vm::op::Println{}, e.Location());
 		return;
 	}
 
 	if (name == ast::READ)
 	{
-		m_program.emplace_back(vm::op::Read{});
+		m_program.emplace_back(vm::op::Read{}, e.Location());
 		return;
 	}
 
 	if (name == ast::READINT)
 	{
-		m_program.emplace_back(vm::op::ReadInt{});
+		m_program.emplace_back(vm::op::ReadInt{}, e.Location());
 		return;
 	}
 
@@ -223,19 +223,19 @@ void VmCodegen::Visit(ast::BinaryOperationExpression& e)
 	switch (e.Operation())
 	{
 	case ast::BinaryOperation::Add:
-		m_program.emplace_back(vm::op::Add{});
+		m_program.emplace_back(vm::op::Add{}, e.Location());
 		return;
 	case ast::BinaryOperation::Subtract:
-		m_program.emplace_back(vm::op::Subtract{});
+		m_program.emplace_back(vm::op::Subtract{}, e.Location());
 		return;
 	case ast::BinaryOperation::Multiply:
-		m_program.emplace_back(vm::op::Multiply{});
+		m_program.emplace_back(vm::op::Multiply{}, e.Location());
 		return;
 	case ast::BinaryOperation::Divide:
-		m_program.emplace_back(vm::op::Divide{});
+		m_program.emplace_back(vm::op::Divide{}, e.Location());
 		return;
 	case ast::BinaryOperation::Remainder:
-		m_program.emplace_back(vm::op::Remainder{});
+		m_program.emplace_back(vm::op::Remainder{}, e.Location());
 		return;
 	}
 
@@ -245,7 +245,7 @@ void VmCodegen::Visit(ast::BinaryOperationExpression& e)
 void VmCodegen::Visit(ast::UnaryMinusExpression& e)
 {
 	e.Operand().Accept(*this);
-	m_program.emplace_back(vm::op::Negate{});
+	m_program.emplace_back(vm::op::Negate{}, e.Location());
 }
 
 void VmCodegen::Visit(ast::PropertyDeclaration& d)
@@ -288,14 +288,14 @@ void VmCodegen::Visit(ast::VariableExpression& e)
 	if (const auto it = m_localVariableIndices.find(e.Name());
 		it != m_localVariableIndices.end())
 	{
-		m_program.emplace_back(vm::op::Load{ .index = it->second });
+		m_program.emplace_back(vm::op::Load{ .index = it->second }, e.Location());
 		return;
 	}
 
 	if (const auto it = m_globalVariableIndices.find(e.Name());
 		it != m_globalVariableIndices.end())
 	{
-		m_program.emplace_back(vm::op::Load{ .index = it->second });
+		m_program.emplace_back(vm::op::Load{ .index = it->second }, e.Location());
 		return;
 	}
 
@@ -328,7 +328,7 @@ void VmCodegen::Visit(ast::AssignmentStatement& s)
 void VmCodegen::Visit(ast::ReturnStatement& s)
 {
 	m_needsImplicitReturn = false;
-	if (s.GetExpression())
+	if (s.GetExpression() != nullptr)
 	{
 		s.GetExpression()->Accept(*this);
 	}

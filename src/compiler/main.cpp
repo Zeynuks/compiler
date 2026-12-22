@@ -93,7 +93,7 @@ std::string FormatInstruction(const vm::Instruction& instruction)
 		}
 		throw std::runtime_error("Unknown instruction");
 	},
-		instruction);
+		instruction.operation);
 }
 
 void PrintBytecode(const std::vector<vm::Instruction>& program)

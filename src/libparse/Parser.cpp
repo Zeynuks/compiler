@@ -31,10 +31,10 @@ constexpr std::size_t MAX_EXPRESSION_DEPTH = 512;
  * Создаёт узел выражения и сразу устанавливает ему тип Int.
  */
 template <class T, class... Args>
-std::unique_ptr<T> MakeIntExpression(Args&&... args)
+std::unique_ptr<T> MakeIntExpression(lex::SourceLocation location, Args&&... args)
 {
 	auto expression = std::make_unique<T>(std::forward<Args>(args)...);
-
+	expression->InitLocation(location);
 	expression->InitResultType(types::ValueType::GetInt());
 	return expression;
 }
@@ -218,7 +218,7 @@ std::unique_ptr<ast::Statement> Parser::ParseStatement()
 
 	if (m_token.type == TokenType::Identifier && PeekType() == TokenType::Assign)
 	{
-		auto variable = MakeIntExpression<ast::VariableExpression>(std::get<std::string>(m_token.value));
+		auto variable = MakeIntExpression<ast::VariableExpression>(m_token.location, std::get<std::string>(m_token.value));
 		Advance();
 		Match(TokenType::Assign);
 		auto value = ParseExpression();
@@ -242,11 +242,11 @@ std::unique_ptr<ast::Expression> Parser::ParseAdditiveExpression()
 	{
 		RequireInteger(*left);
 		const auto operation = m_token.type == TokenType::Plus ? ast::BinaryOperation::Add : ast::BinaryOperation::Subtract;
-
+		const auto location = m_token.location;
 		Advance();
 		auto right = ParseMultiplicativeExpression();
 		RequireInteger(*right);
-		left = MakeIntExpression<ast::BinaryOperationExpression>(std::move(left), operation, std::move(right));
+		left = MakeIntExpression<ast::BinaryOperationExpression>(location, std::move(left), operation, std::move(right));
 	}
 	return left;
 }
@@ -273,11 +273,11 @@ std::unique_ptr<ast::Expression> Parser::ParseMultiplicativeExpression()
 			return left;
 		}
 		RequireInteger(*left);
-
+		const auto location = m_token.location;
 		Advance();
 		auto right = ParsePrefixUnaryExpression();
 		RequireInteger(*right);
-		left = MakeIntExpression<ast::BinaryOperationExpression>(std::move(left), operation, std::move(right));
+		left = MakeIntExpression<ast::BinaryOperationExpression>(location, std::move(left), operation, std::move(right));
 	}
 }
 
@@ -297,11 +297,11 @@ std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression() // NOLINT(
 	}
 	else if (m_token.type == TokenType::Minus)
 	{
-
+		const auto location = m_token.location;
 		Advance();
 		auto operand = ParsePrefixUnaryExpression();
 		RequireInteger(*operand);
-		result = MakeIntExpression<ast::UnaryMinusExpression>(std::move(operand));
+		result = MakeIntExpression<ast::UnaryMinusExpression>(location, std::move(operand));
 	}
 	else
 	{
@@ -320,6 +320,7 @@ std::unique_ptr<ast::Expression> Parser::ParsePrimaryExpression()
 		return ParseLiteralOrGroup();
 	}
 
+	const auto location = m_token.location;
 	const auto name = std::get<std::string>(m_token.value);
 	Advance();
 
@@ -334,7 +335,7 @@ std::unique_ptr<ast::Expression> Parser::ParsePrimaryExpression()
 
 		if (builtin != nullptr)
 		{
-			return ParseCallSuffix(*builtin);
+			return ParseCallSuffix(*builtin, location);
 		}
 
 		const auto it = m_functions.find(name);
@@ -343,10 +344,10 @@ std::unique_ptr<ast::Expression> Parser::ParsePrimaryExpression()
 			Fail(std::format("Unknown function '{}'", name));
 		}
 
-		return ParseCallSuffix(*it->second);
+		return ParseCallSuffix(*it->second, location);
 	}
 
-	return MakeIntExpression<ast::VariableExpression>(name);
+	return MakeIntExpression<ast::VariableExpression>(location, name);
 }
 
 std::unique_ptr<ast::Expression> Parser::ParseLiteralOrGroup() // NOLINT(misc-no-recursion)
@@ -354,7 +355,7 @@ std::unique_ptr<ast::Expression> Parser::ParseLiteralOrGroup() // NOLINT(misc-no
 	switch (m_token.type)
 	{
 	case TokenType::IntLiteral: {
-		auto literal = MakeIntExpression<ast::LiteralExpression>(std::get<std::int32_t>(m_token.value));
+		auto literal = MakeIntExpression<ast::LiteralExpression>(m_token.location, std::get<std::int32_t>(m_token.value));
 		Advance();
 		return literal;
 	}
@@ -376,7 +377,7 @@ std::unique_ptr<ast::Expression> Parser::ParseArgument() // NOLINT(misc-no-recur
 	return argument;
 }
 
-std::unique_ptr<ast::Expression> Parser::ParseCallSuffix(const ast::AbstractFunctionDeclaration& function) // NOLINT(misc-no-recursion)
+std::unique_ptr<ast::Expression> Parser::ParseCallSuffix(const ast::AbstractFunctionDeclaration& function, lex::SourceLocation location) // NOLINT(misc-no-recursion)
 {
 	Match(TokenType::LeftParen);
 	std::vector<std::unique_ptr<ast::Expression>> arguments;
@@ -397,7 +398,7 @@ std::unique_ptr<ast::Expression> Parser::ParseCallSuffix(const ast::AbstractFunc
 	Advance();
 
 	auto call = std::make_unique<ast::FunctionCallExpression>(function.Name(), std::move(arguments));
-
+	call->InitLocation(location);
 	call->InitFunction(function);
 	call->InitResultType(function.ResultType());
 	return call;

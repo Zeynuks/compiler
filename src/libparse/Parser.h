@@ -46,7 +46,7 @@ private:
 	std::unique_ptr<ast::Expression> ParsePrimaryExpression();
 	std::unique_ptr<ast::Expression> ParseLiteralOrGroup();
 	std::unique_ptr<ast::Expression> ParseArgument();
-	std::unique_ptr<ast::Expression> ParseCallSuffix(const ast::AbstractFunctionDeclaration& function);
+	std::unique_ptr<ast::Expression> ParseCallSuffix(const ast::AbstractFunctionDeclaration& function, lex::SourceLocation location);
 	std::unique_ptr<ast::PropertyDeclaration> ParsePropertyDeclaration();
 	std::unique_ptr<ast::ParameterDeclaration> ParseParameterDeclaration();
 	std::unique_ptr<ast::Statement> ParseReturnStatement();

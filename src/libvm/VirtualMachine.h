@@ -28,19 +28,19 @@ public:
 
 	Flow operator()(op::Halt /*unused*/) const;
 	Flow operator()(const op::Push& push);
-	Flow operator()(op::Negate /*unused*/);
+	Flow operator()(const op::Negate& /*unused*/);
 	Flow operator()(op::Drop /*unused*/);
-	Flow operator()(op::Println /*unused*/);
-	Flow operator()(op::Read /*unused*/);
+	Flow operator()(const op::Println& /*unused*/);
+	Flow operator()(const op::Read& /*unused*/);
 	Flow operator()(const op::Load& load);
 	Flow operator()(const op::Store& store);
 	Flow operator()(const op::Jump& jump);
 	Flow operator()(const op::Call& call);
 	Flow operator()(op::Return /*unused*/);
-	Flow operator()(op::ReadInt /*unused*/);
+	Flow operator()(const op::ReadInt& /*unused*/);
 
 	template <class Strategy>
-	Flow operator()(op::Binary<Strategy> /*unused*/)
+	Flow operator()(const op::Binary<Strategy>& /*unused*/)
 	{
 		const auto right = Pop();
 		const auto left = Pop();

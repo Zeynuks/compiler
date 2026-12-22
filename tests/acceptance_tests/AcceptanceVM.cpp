@@ -90,7 +90,7 @@ TEST_CASE("ВМ выкидывает исключение при делении 
 		vm::op::Push{},
 		vm::op::Divide{},
 	};
-	REQUIRE_THROWS_WITH(RunProgram(program), Catch::Matchers::ContainsSubstring("Division by zero"));
+	REQUIRE_THROWS_WITH(RunProgram(program), "Division by zero");
 }
 
 TEST_CASE("ВМ выкидывает исключение при делении по остатку на ноль", "[Acceptance]")
