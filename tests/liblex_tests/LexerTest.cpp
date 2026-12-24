@@ -24,14 +24,14 @@ struct TestCase
 };
 
 /**
- * Форматирует токен для сравнения в тестах, типо: "Identifier(x)", "IntLiteral(42)", "Plus"
+ * Форматирует токен для сравнения в тестах, например "Identifier(x)", "IntLiteral(42)", "Plus".
  */
 std::string FormatToken(const Token& token)
 {
 	std::string result{ ToString(token.type) };
 	std::visit(
-		[&result](const auto& value) {
-			using ValueType = std::decay_t<decltype(value)>;
+		[&result]<typename T0>(const T0& value) {
+			using ValueType = std::decay_t<T0>;
 			if constexpr (std::is_same_v<ValueType, char32_t>)
 			{
 				result += std::format("(U+{:04X})", static_cast<std::uint32_t>(value));
@@ -783,6 +783,10 @@ TEST_CASE("Lexer пропускает однострочные коммента�
 		},
 		TestCase{
 			"a // comment\r\nb",
+			{ "Identifier(a)", "Newline", "Identifier(b)" },
+		},
+		TestCase{
+			"a // comment\rb",
 			{ "Identifier(a)", "Newline", "Identifier(b)" },
 		},
 		TestCase{

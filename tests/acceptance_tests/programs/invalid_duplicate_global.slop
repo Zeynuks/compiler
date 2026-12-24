@@ -1,0 +1,3 @@
+var x: Int
+val x: Int = 1
+fun main() {}
