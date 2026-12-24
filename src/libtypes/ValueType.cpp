@@ -19,6 +19,11 @@ ValueType ValueType::GetInt()
 	return ValueType(INT_TYPE);
 }
 
+ValueType ValueType::GetBoolean()
+{
+	return ValueType(BOOLEAN_TYPE);
+}
+
 bool ValueType::IsUnit() const
 {
 	return m_type == &UNIT_TYPE;

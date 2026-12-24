@@ -16,6 +16,7 @@ public:
 
 	static ValueType GetUnit();
 	static ValueType GetInt();
+	static ValueType GetBoolean();
 
 	bool IsUnit() const;
 	bool IsInt() const;

@@ -11,22 +11,13 @@ static std::vector<std::unique_ptr<const BuiltinFunction>> MakeBuiltinFunctions(
 {
 	std::vector<std::unique_ptr<const BuiltinFunction>> results;
 
-	std::vector<BuiltinFunctionParameter> printlnParameters;
-	printlnParameters.emplace_back("value", types::ValueType::GetInt());
-	results.push_back(std::make_unique<const BuiltinFunction>(
-		PRINTLN,
-		std::move(printlnParameters),
-		types::ValueType::GetUnit()));
+	using types::ValueType;
+	using Parameters = std::vector<BuiltinFunctionParameter>;
+	const auto integer = ValueType::GetInt();
 
-	results.push_back(std::make_unique<const BuiltinFunction>(
-		READ,
-		std::vector<BuiltinFunctionParameter>{},
-		types::ValueType::GetInt()));
-
-	results.push_back(std::make_unique<const BuiltinFunction>(
-		READINT,
-		std::vector<BuiltinFunctionParameter>{},
-		types::ValueType::GetInt()));
+	results.push_back(std::make_unique<const BuiltinFunction>(PRINTLN, Parameters{ BuiltinFunctionParameter("value", integer) }, ValueType::GetUnit()));
+	results.push_back(std::make_unique<const BuiltinFunction>(READ, Parameters{}, integer));
+	results.push_back(std::make_unique<const BuiltinFunction>(READINT, Parameters{}, integer));
 
 	return results;
 }

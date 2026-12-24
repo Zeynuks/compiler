@@ -19,6 +19,18 @@ std::string_view BinaryOperationName(BinaryOperation operation)
 		return "/";
 	case BinaryOperation::Remainder:
 		return "%";
+	case BinaryOperation::Equal:
+		return "==";
+	case BinaryOperation::NotEqual:
+		return "!=";
+	case BinaryOperation::LessThan:
+		return "<";
+	case BinaryOperation::LessThanOrEqual:
+		return "<=";
+	case BinaryOperation::GreaterThan:
+		return ">";
+	case BinaryOperation::GreaterThanOrEqual:
+		return ">=";
 	}
 	std::unreachable();
 }

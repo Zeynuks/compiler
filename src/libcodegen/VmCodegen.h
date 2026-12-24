@@ -32,28 +32,53 @@ public:
 	void Visit(ast::LiteralExpression& e) override;
 	void Visit(ast::FunctionCallExpression& e) override;
 	void Visit(ast::BinaryOperationExpression& e) override;
-	void Visit(ast::UnaryMinusExpression& e) override;
+	void Visit(ast::UnaryOperationExpression& e) override;
 	void Visit(ast::PropertyStatement& s) override;
 	void Visit(ast::PropertyDeclaration& d) override;
 	void Visit(ast::VariableExpression& e) override;
 	void Visit(ast::AssignmentStatement& s) override;
 	void Visit(ast::ReturnStatement& s) override;
 
+	void Visit(ast::IfStatement& s) override;
+	void Visit(ast::WhileStatement& s) override;
+	void Visit(ast::ForStatement& s) override;
+	void Visit(ast::BreakStatement& s) override;
+	void Visit(ast::ContinueStatement& s) override;
+
 private:
+	struct Loop
+	{
+		std::vector<std::size_t> breaks;
+		std::vector<std::size_t> continues;
+	};
+
+	struct Slot
+	{
+		std::size_t index;
+		bool local;
+	};
+
 	struct PendingCall
 	{
 		std::size_t instructionIndex;
 		std::string functionName;
 	};
 
-	std::size_t Slot(const ast::AbstractVariableDeclaration& variable);
+	void EmitReturn();
+	std::size_t EmitJump();
+	std::size_t EmitJumpIfFalse();
+	void Bind(std::size_t jump);
+	void EndLoop(std::size_t continueTarget);
 
 	std::vector<vm::Instruction> m_program;
-	std::unordered_map<const ast::AbstractVariableDeclaration*, std::size_t> m_slots;
+	std::unordered_map<const ast::AbstractVariableDeclaration*, Slot> m_slots;
 	std::unordered_map<std::string, std::size_t> m_functionAddresses;
 	std::vector<PendingCall> m_pendingCalls;
 
-	bool m_hasReturned = false;
+	std::vector<Loop> m_loops;
+	std::size_t m_nextLocal = 0;
+	bool m_inMain = false;
+	bool m_terminated = false;
 };
 
 } // namespace codegen

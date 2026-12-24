@@ -3,6 +3,14 @@ add_library(
 
     SemanticAnalyzer.cpp
     SemanticAnalyzer.h
+    passes/AbstractPass.h
+    passes/AbstractPass.cpp
+    passes/ResolveNamesPass.h
+    passes/ResolveNamesPass.cpp
+    passes/CheckTypesPass.h
+    passes/CheckTypesPass.cpp
+    passes/CheckContextSensitiveRulesPass.h
+    passes/CheckContextSensitiveRulesPass.cpp
 )
 
 target_include_directories(

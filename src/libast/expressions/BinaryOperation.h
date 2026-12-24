@@ -20,19 +20,49 @@ enum class BinaryOperation : std::uint8_t
 	Subtract,
 
 	/**
-	 * Умножение чисел
+	 * Умножение чисел.
 	 */
 	Multiply,
 
 	/**
-	 * Деление чисел
+	 * Деление чисел.
 	 */
 	Divide,
 
 	/**
-	 * Остаток от деления чисел
+	 * Остаток от деления чисел.
 	 */
 	Remainder,
+
+	/**
+	 * Оператор сравнения "равно".
+	 */
+	Equal,
+
+	/**
+	 * Оператор сравнения "не равно".
+	 */
+	NotEqual,
+
+	/**
+	 * Оператор сравнения "меньше".
+	 */
+	LessThan,
+
+	/**
+	 * Оператор сравнения "меньше или равно".
+	 */
+	LessThanOrEqual,
+
+	/**
+	 * Оператор сравнения "больше".
+	 */
+	GreaterThan,
+
+	/**
+	 * Оператор сравнения "больше или равно".
+	 */
+	GreaterThanOrEqual,
 };
 
 std::string_view BinaryOperationName(BinaryOperation operation);
