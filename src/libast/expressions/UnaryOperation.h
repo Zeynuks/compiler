@@ -15,5 +15,10 @@ enum class UnaryOperation : std::uint8_t
 	 * Унарный минус.
 	 */
 	Minus,
+
+	/**
+	 * Логическое "НЕ".
+	 */
+	Not,
 };
 } // namespace ast

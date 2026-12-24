@@ -12,7 +12,7 @@
 
 namespace vm
 {
-using Value = std::variant<std::int32_t, bool>;
+using Value = std::variant<std::int32_t, double, bool>;
 namespace op
 {
 struct Halt
@@ -76,26 +76,46 @@ struct Return
 {
 };
 
+struct Not
+{
+};
+
+struct ReadDouble
+{
+};
+
+struct ToInt
+{
+};
+
+struct ToDouble
+{
+};
+
 struct ReadInt
 {
 };
 
 struct AddStrategy
 {
-	static std::int64_t Apply(const std::int64_t left, const std::int64_t right) { return left + right; }
+	template <typename T>
+	static T Apply(const T left, const T right) { return left + right; }
 };
 
 struct SubtractStrategy
 {
-	static std::int64_t Apply(const std::int64_t left, const std::int64_t right) { return left - right; }
+	template <typename T>
+	static T Apply(const T left, const T right) { return left - right; }
 };
 
 struct MultiplyStrategy
 {
-	static std::int64_t Apply(const std::int64_t left, const std::int64_t right) { return left * right; }
+	template <typename T>
+	static T Apply(const T left, const T right) { return left * right; }
 };
 
-inline void RequireNonzeroDivisor(const std::int64_t divisor)
+template <typename T>
+void RequireNonzeroDivisor(const T divisor)
 {
 	if (divisor == 0)
 	{
@@ -105,7 +125,8 @@ inline void RequireNonzeroDivisor(const std::int64_t divisor)
 
 struct DivideStrategy
 {
-	static std::int64_t Apply(const std::int64_t left, const std::int64_t right)
+	template <typename T>
+	static T Apply(const T left, const T right)
 	{
 		RequireNonzeroDivisor(right);
 		return left / right;
@@ -161,6 +182,10 @@ using Operation = std::variant<
 	op::Jump,
 	op::Call,
 	op::Return,
+	op::Not,
+	op::ReadDouble,
+	op::ToInt,
+	op::ToDouble,
 	op::Equal,
 	op::NotEqual,
 	op::Less,

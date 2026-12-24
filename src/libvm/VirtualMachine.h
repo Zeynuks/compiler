@@ -39,6 +39,10 @@ public:
 	Flow operator()([[maybe_unused]] const op::ReadInt& readInt);
 
 	Flow operator()(const op::JumpIfFalse& jump);
+	Flow operator()([[maybe_unused]] op::Not instruction);
+	Flow operator()([[maybe_unused]] op::ReadDouble instruction);
+	Flow operator()([[maybe_unused]] op::ToInt instruction);
+	Flow operator()([[maybe_unused]] op::ToDouble instruction);
 
 	template <class Predicate>
 	Flow operator()([[maybe_unused]] op::Compare<Predicate> instruction)
@@ -58,6 +62,14 @@ public:
 	{
 		const auto right = Pop();
 		const auto left = Pop();
+		if constexpr (!std::is_same_v<Strategy, op::RemainderStrategy>)
+		{
+			if (const auto* number = std::get_if<double>(&left); number != nullptr)
+			{
+				Push(Strategy::Apply(*number, std::get<double>(right)));
+				return Flow::Next;
+			}
+		}
 		Push(Strategy::Apply(static_cast<std::int64_t>(std::get<std::int32_t>(left)), static_cast<std::int64_t>(std::get<std::int32_t>(right))));
 		return Flow::Next;
 	}
@@ -78,9 +90,11 @@ private:
 	std::vector<Frame> m_frames{ { 0, {} } };
 
 	Value Pop();
+	void Push(double value);
 	void Push(std::int64_t value);
 	std::int32_t ReadByte();
-	std::int32_t ReadInt();
+	template <typename T>
+	T ReadNumber();
 };
 
 } // namespace vm

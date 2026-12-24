@@ -124,7 +124,6 @@ std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 	{
 		resultType = ParseValueType();
 	}
-
 	ast::FunctionDeclaration::Body body;
 
 	if (Accept(TokenType::Assign))
@@ -146,7 +145,6 @@ std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 	{
 		function->InitResultType(resultType);
 	}
-
 	return function;
 }
 
@@ -160,13 +158,11 @@ std::unique_ptr<ast::BlockStatement> Parser::ParseBlock()
 	{
 		Fail("Block nesting too deep");
 	}
-
 	++m_blockDepth;
 	Match(TokenType::LeftBrace);
 	auto statements = ParseStatements();
 	Match(TokenType::RightBrace);
 	--m_blockDepth;
-
 	return std::make_unique<ast::BlockStatement>(std::move(statements));
 }
 
@@ -196,21 +192,15 @@ std::unique_ptr<ast::Statement> Parser::ParseStatement()
 	{
 		return std::make_unique<ast::BreakStatement>();
 	}
-
 	if (Accept(TokenType::Continue))
 	{
 		return std::make_unique<ast::ContinueStatement>();
 	}
-
 	if (Accept(TokenType::For))
 	{
 		Match(TokenType::LeftParen);
 		Expect(TokenType::Identifier);
-		auto variable = std::make_unique<ast::PropertyDeclaration>(
-			std::get<std::string>(m_token.value),
-			types::ValueType::GetInt(),
-			false,
-			nullptr);
+		auto variable = std::make_unique<ast::PropertyDeclaration>(std::get<std::string>(m_token.value), types::ValueType::GetInt(), false, nullptr);
 		Advance();
 		Match(TokenType::In);
 		auto lower = ParseExpression();
@@ -221,15 +211,8 @@ std::unique_ptr<ast::Statement> Parser::ParseStatement()
 		}
 		auto upper = ParseExpression();
 		Match(TokenType::RightParen);
-
-		return std::make_unique<ast::ForStatement>(
-			std::move(variable),
-			std::move(lower),
-			std::move(upper),
-			inclusive,
-			ParseBlock());
+		return std::make_unique<ast::ForStatement>(std::move(variable), std::move(lower), std::move(upper), inclusive, ParseBlock());
 	}
-
 	if (m_token.type == TokenType::If || m_token.type == TokenType::While)
 	{
 		const bool loop = m_token.type == TokenType::While;
@@ -242,15 +225,9 @@ std::unique_ptr<ast::Statement> Parser::ParseStatement()
 		{
 			return std::make_unique<ast::WhileStatement>(std::move(condition), std::move(body));
 		}
-
 		auto alternative = Accept(TokenType::Else) ? ParseBlock() : nullptr;
-
-		return std::make_unique<ast::IfStatement>(
-			std::move(condition),
-			std::move(body),
-			std::move(alternative));
+		return std::make_unique<ast::IfStatement>(std::move(condition), std::move(body), std::move(alternative));
 	}
-
 	if (m_token.type == TokenType::Return)
 	{
 		return ParseReturnStatement();
@@ -277,6 +254,34 @@ std::unique_ptr<ast::Statement> Parser::ParseStatement()
 /* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParseExpression()
 {
+	auto left = ParseLogicalAndExpression();
+	while (m_token.type == TokenType::Or)
+	{
+		const auto operation = ast::BinaryOperation::Or;
+		const auto location = m_token.location;
+		Advance();
+		left = MakeExpression<ast::BinaryOperationExpression>(location, std::move(left), operation, ParseLogicalAndExpression());
+	}
+	return left;
+}
+
+/* NOLINTNEXTLINE(misc-no-recursion) */
+std::unique_ptr<ast::Expression> Parser::ParseLogicalAndExpression()
+{
+	auto left = ParseEqualityExpression();
+	while (m_token.type == TokenType::And)
+	{
+		const auto operation = ast::BinaryOperation::And;
+		const auto location = m_token.location;
+		Advance();
+		left = MakeExpression<ast::BinaryOperationExpression>(location, std::move(left), operation, ParseEqualityExpression());
+	}
+	return left;
+}
+
+/* NOLINTNEXTLINE(misc-no-recursion) */
+std::unique_ptr<ast::Expression> Parser::ParseEqualityExpression()
+{
 	auto left = ParseComparisonExpression();
 	while (true)
 	{
@@ -292,7 +297,6 @@ std::unique_ptr<ast::Expression> Parser::ParseExpression()
 		default:
 			return left;
 		}
-
 		const auto location = m_token.location;
 		Advance();
 		left = MakeExpression<ast::BinaryOperationExpression>(location, std::move(left), operation, ParseComparisonExpression());
@@ -323,7 +327,6 @@ std::unique_ptr<ast::Expression> Parser::ParseComparisonExpression()
 		default:
 			return left;
 		}
-
 		const auto location = m_token.location;
 		Advance();
 		left = MakeExpression<ast::BinaryOperationExpression>(location, std::move(left), operation, ParseAdditiveExpression());
@@ -347,7 +350,6 @@ std::unique_ptr<ast::Expression> Parser::ParseAdditiveExpression()
 
 		left = MakeExpression<ast::BinaryOperationExpression>(location, std::move(left), operation, std::move(right));
 	}
-
 	return left;
 }
 
@@ -385,7 +387,7 @@ std::unique_ptr<ast::Expression> Parser::ParseMultiplicativeExpression()
 }
 
 /**
- * prefixUnaryExpression = { "-" | "+" }, primaryExpression ;
+ * prefixUnaryExpression = { "-" | "+" | "!" }, primaryExpression ;
  */
 /* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression()
@@ -397,10 +399,18 @@ std::unique_ptr<ast::Expression> Parser::ParsePrefixUnaryExpression()
 	++m_expressionDepth;
 
 	std::unique_ptr<ast::Expression> result;
-	if (m_token.type == TokenType::Plus || m_token.type == TokenType::Minus)
+	if (m_token.type == TokenType::Plus || m_token.type == TokenType::Minus || m_token.type == TokenType::Not)
 	{
 		const auto location = m_token.location;
-		const auto operation = m_token.type == TokenType::Plus ? ast::UnaryOperation::Plus : ast::UnaryOperation::Minus;
+		auto operation = ast::UnaryOperation::Not;
+		if (m_token.type == TokenType::Plus)
+		{
+			operation = ast::UnaryOperation::Plus;
+		}
+		else if (m_token.type == TokenType::Minus)
+		{
+			operation = ast::UnaryOperation::Minus;
+		}
 		Advance();
 		result = MakeExpression<ast::UnaryOperationExpression>(location, operation, ParsePrefixUnaryExpression());
 	}
@@ -437,13 +447,24 @@ std::unique_ptr<ast::Expression> Parser::ParsePrimaryExpression()
 }
 
 /**
- * literalOrGroup = ? int_literal ? | "(", expression, ")" ;
+ * literalOrGroup = ? int_literal ? | ? double_literal ? | "true" | "false" | "(", expression, ")" ;
  */
 /* NOLINTNEXTLINE(misc-no-recursion) */
 std::unique_ptr<ast::Expression> Parser::ParseLiteralOrGroup()
 {
 	switch (m_token.type)
 	{
+	case TokenType::True:
+	case TokenType::False: {
+		auto literal = MakeExpression<ast::LiteralExpression>(m_token.location, m_token.type == TokenType::True);
+		Advance();
+		return literal;
+	}
+	case TokenType::DoubleLiteral: {
+		auto literal = MakeExpression<ast::LiteralExpression>(m_token.location, std::get<double>(m_token.value));
+		Advance();
+		return literal;
+	}
 	case TokenType::IntLiteral: {
 		auto literal = MakeExpression<ast::LiteralExpression>(m_token.location, std::get<std::int32_t>(m_token.value));
 		Advance();
@@ -483,8 +504,19 @@ std::unique_ptr<ast::Expression> Parser::ParseCallSuffix(std::string_view name, 
 
 types::ValueType Parser::ParseValueType()
 {
-	Match(TokenType::IntType);
-	return types::ValueType::GetInt();
+	if (Accept(TokenType::IntType))
+	{
+		return types::ValueType::GetInt();
+	}
+	if (Accept(TokenType::DoubleType))
+	{
+		return types::ValueType::GetDouble();
+	}
+	if (Accept(TokenType::BooleanType))
+	{
+		return types::ValueType::GetBoolean();
+	}
+	Unexpected("Int, Double or Boolean");
 }
 
 /**

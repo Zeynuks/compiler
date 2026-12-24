@@ -3,6 +3,7 @@
 #include <format>
 #include <stdexcept>
 #include <string_view>
+#include <variant>
 
 #include "libast/builtins/BuiltinFunctions.h"
 #include "libast/declarations/FunctionDeclaration.h"
@@ -24,31 +25,23 @@ namespace semantic
 namespace
 {
 using types::ValueType;
-
 void RequireType(const ast::Expression& expression, ValueType expected, std::string_view context)
 {
 	if (!expression.ResultType().IsSameAs(expected))
 	{
-		const auto [line, column] = expression.Location();
-		throw std::runtime_error(std::format(
-			"{}:{}: Type mismatch in {}: expected {}, got {}",
-			line,
-			column,
-			context,
-			expected,
-			expression.ResultType()));
+		const auto location = expression.Location();
+		throw std::runtime_error(std::format("{}:{}: Type mismatch in {}: expected {}, got {}",
+			location.line, location.column, context, expected, expression.ResultType()));
 	}
 }
-
 void RequireNumber(ValueType type)
 {
-	if (!type.IsInt())
+	if (!type.IsDouble() && !type.IsInt())
 	{
 		throw std::runtime_error(std::format("Type mismatch: expected number, got {}", type));
 	}
 }
 } // namespace
-
 void CheckTypesPass::Visit(ast::FunctionDeclaration& function)
 {
 	AbstractPass::Visit(function);
@@ -64,7 +57,6 @@ void CheckTypesPass::Visit(ast::FunctionDeclaration& function)
 		}
 	}
 }
-
 void CheckTypesPass::Visit(ast::ReturnStatement& statement)
 {
 	AbstractPass::Visit(statement);
@@ -75,17 +67,26 @@ void CheckTypesPass::Visit(ast::ReturnStatement& statement)
 		throw std::runtime_error(std::format("Invalid return value for '{}'", CurrentFunction()->Name()));
 	}
 }
-
 void CheckTypesPass::Visit(ast::LiteralExpression& expression)
 {
-	expression.InitResultType(ValueType::GetInt());
+	const auto value = expression.Value();
+	if (std::holds_alternative<bool>(value))
+	{
+		expression.InitResultType(ValueType::GetBoolean());
+	}
+	else if (std::holds_alternative<double>(value))
+	{
+		expression.InitResultType(ValueType::GetDouble());
+	}
+	else
+	{
+		expression.InitResultType(ValueType::GetInt());
+	}
 }
-
 void CheckTypesPass::Visit(ast::VariableExpression& variable)
 {
 	variable.InitResultType(variable.Variable().ResultType());
 }
-
 void CheckTypesPass::Visit(ast::PropertyDeclaration& property)
 {
 	AbstractPass::Visit(property);
@@ -94,7 +95,6 @@ void CheckTypesPass::Visit(ast::PropertyDeclaration& property)
 		RequireType(*initializer, property.ResultType(), "initializer");
 	}
 }
-
 void CheckTypesPass::Visit(ast::AssignmentStatement& statement)
 {
 	AbstractPass::Visit(statement);
@@ -103,24 +103,15 @@ void CheckTypesPass::Visit(ast::AssignmentStatement& statement)
 	{
 		throw std::runtime_error(std::format("Cannot assign to immutable property '{}'", target.Name()));
 	}
-
 	RequireType(statement.GetExpression(), target.ResultType(), "assignment");
 }
-
 void CheckTypesPass::Visit(ast::FunctionCallExpression& call)
 {
 	const auto& function = call.Function();
 	if (function.ParameterCount() != call.Arguments().size())
 	{
-		throw std::runtime_error(std::format(
-			"{}:{}: Expected {} argument(s) for '{}', got {}",
-			call.Location().line,
-			call.Location().column,
-			function.ParameterCount(),
-			call.Name(),
-			call.Arguments().size()));
+		throw std::runtime_error(std::format("{}:{}: Expected {} argument(s) for '{}', got {}", call.Location().line, call.Location().column, function.ParameterCount(), call.Name(), call.Arguments().size()));
 	}
-
 	AbstractPass::Visit(call);
 	for (std::size_t i = 0; i < function.ParameterCount(); ++i)
 	{
@@ -137,18 +128,22 @@ void CheckTypesPass::Visit(ast::FunctionCallExpression& call)
 			RequireType(argument, function.Parameter(i).ResultType(), "function argument");
 		}
 	}
-
 	call.InitResultType(function.ResultType());
 }
-
 void CheckTypesPass::Visit(ast::UnaryOperationExpression& expression)
 {
 	AbstractPass::Visit(expression);
 	const auto type = expression.Operand().ResultType();
-	RequireNumber(type);
+	if (expression.Operation() == ast::UnaryOperation::Not)
+	{
+		RequireType(expression.Operand(), ValueType::GetBoolean(), "unary operation");
+	}
+	else
+	{
+		RequireNumber(type);
+	}
 	expression.InitResultType(type);
 }
-
 void CheckTypesPass::Visit(ast::BinaryOperationExpression& expression)
 {
 	AbstractPass::Visit(expression);
@@ -157,6 +152,10 @@ void CheckTypesPass::Visit(ast::BinaryOperationExpression& expression)
 	using enum ast::BinaryOperation;
 	switch (expression.Operation())
 	{
+	case And:
+	case Or:
+		RequireType(expression.Left(), ValueType::GetBoolean(), "left operand");
+		break;
 	case Equal:
 	case NotEqual:
 		if (type.IsUnit())
@@ -182,35 +181,25 @@ void CheckTypesPass::Visit(ast::BinaryOperationExpression& expression)
 		resultType = type;
 		break;
 	}
-
 	const auto rightType = expression.Right().ResultType();
 	if (!rightType.IsSameAs(type))
 	{
 		const auto location = expression.Location();
-		throw std::runtime_error(std::format(
-			"{}:{}: Type mismatch: expected {}, got {} for right operand of '{}'",
-			location.line,
-			location.column,
-			type,
-			rightType,
-			expression.Operation()));
+		throw std::runtime_error(std::format("{}:{}: Type mismatch: expected {}, got {} for right operand of '{}'",
+			location.line, location.column, type, rightType, expression.Operation()));
 	}
-
 	expression.InitResultType(resultType);
 }
-
 void CheckTypesPass::Visit(ast::IfStatement& statement)
 {
 	AbstractPass::Visit(statement);
 	RequireType(statement.Condition(), ValueType::GetBoolean(), "condition");
 }
-
 void CheckTypesPass::Visit(ast::WhileStatement& statement)
 {
 	AbstractPass::Visit(statement);
 	RequireType(statement.Condition(), ValueType::GetBoolean(), "condition");
 }
-
 void CheckTypesPass::Visit(ast::ForStatement& statement)
 {
 	AbstractPass::Visit(statement);

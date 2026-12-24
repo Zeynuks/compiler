@@ -16,10 +16,13 @@ public:
 
 	static ValueType GetUnit();
 	static ValueType GetInt();
+	static ValueType GetDouble();
 	static ValueType GetBoolean();
 
 	bool IsUnit() const;
 	bool IsInt() const;
+	bool IsDouble() const;
+	bool IsBoolean() const;
 
 	bool IsSameAs(ValueType other) const;
 

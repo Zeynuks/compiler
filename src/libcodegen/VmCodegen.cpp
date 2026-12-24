@@ -175,6 +175,24 @@ void VmCodegen::Visit(ast::FunctionCallExpression& e)
 		return;
 	}
 
+	if (name == ast::READDOUBLE)
+	{
+		m_program.emplace_back(vm::op::ReadDouble{}, e.Location());
+		return;
+	}
+
+	if (name == ast::TOINT)
+	{
+		m_program.emplace_back(vm::op::ToInt{}, e.Location());
+		return;
+	}
+
+	if (name == ast::TODOUBLE)
+	{
+		m_program.emplace_back(vm::op::ToDouble{}, e.Location());
+		return;
+	}
+
 	const auto instructionIndex = m_program.size();
 	m_program.emplace_back(vm::op::Call{ .target = 0 });
 
@@ -184,6 +202,11 @@ void VmCodegen::Visit(ast::FunctionCallExpression& e)
 
 void VmCodegen::Visit(ast::BinaryOperationExpression& e)
 {
+	if (e.Operation() == ast::BinaryOperation::And || e.Operation() == ast::BinaryOperation::Or)
+	{
+		EmitLogical(e);
+		return;
+	}
 	e.Left().Accept(*this);
 	e.Right().Accept(*this);
 
@@ -222,6 +245,9 @@ void VmCodegen::Visit(ast::BinaryOperationExpression& e)
 	case ast::BinaryOperation::GreaterThanOrEqual:
 		m_program.emplace_back(vm::op::GreaterEqual{}, e.Location());
 		return;
+	case ast::BinaryOperation::And:
+	case ast::BinaryOperation::Or:
+		std::unreachable();
 	}
 
 	std::unreachable();
@@ -233,6 +259,10 @@ void VmCodegen::Visit(ast::UnaryOperationExpression& e)
 	if (e.Operation() == ast::UnaryOperation::Minus)
 	{
 		m_program.emplace_back(vm::op::Negate{}, e.Location());
+	}
+	else if (e.Operation() == ast::UnaryOperation::Not)
+	{
+		m_program.emplace_back(vm::op::Not{}, e.Location());
 	}
 }
 
@@ -246,7 +276,16 @@ void VmCodegen::Visit(ast::PropertyDeclaration& d)
 	}
 	else
 	{
-		m_program.emplace_back(vm::op::Push{ 0 });
+		vm::Value value = 0;
+		if (d.ResultType().IsDouble())
+		{
+			value = 0.0;
+		}
+		else if (d.ResultType().IsBoolean())
+		{
+			value = false;
+		}
+		m_program.emplace_back(vm::op::Push{ value });
 	}
 
 	if (!m_slots.contains(&d))
@@ -302,6 +341,22 @@ void VmCodegen::Bind(std::size_t jump)
 	{
 		std::get<vm::op::Jump>(operation).target = m_program.size();
 	}
+}
+
+void VmCodegen::EmitLogical(ast::BinaryOperationExpression& expression)
+{
+	expression.Left().Accept(*this);
+	const bool isOr = expression.Operation() == ast::BinaryOperation::Or;
+	if (isOr)
+	{
+		m_program.emplace_back(vm::op::Not{});
+	}
+	const auto shortcut = EmitJumpIfFalse();
+	expression.Right().Accept(*this);
+	const auto end = EmitJump();
+	Bind(shortcut);
+	m_program.emplace_back(vm::op::Push{ isOr });
+	Bind(end);
 }
 
 void VmCodegen::Visit(ast::IfStatement& s)

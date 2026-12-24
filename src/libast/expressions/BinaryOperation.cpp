@@ -31,6 +31,10 @@ std::string_view BinaryOperationName(BinaryOperation operation)
 		return ">";
 	case BinaryOperation::GreaterThanOrEqual:
 		return ">=";
+	case BinaryOperation::And:
+		return "&&";
+	case BinaryOperation::Or:
+		return "||";
 	}
 	std::unreachable();
 }

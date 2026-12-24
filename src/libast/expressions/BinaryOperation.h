@@ -63,6 +63,16 @@ enum class BinaryOperation : std::uint8_t
 	 * Оператор сравнения "больше или равно".
 	 */
 	GreaterThanOrEqual,
+
+	/**
+	 * Логическое "И".
+	 */
+	And,
+
+	/**
+	 * Логическое "ИЛИ".
+	 */
+	Or,
 };
 
 std::string_view BinaryOperationName(BinaryOperation operation);
