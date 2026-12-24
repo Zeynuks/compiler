@@ -1,6 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include "TextScanner.h"
+#include "liblex/TextScanner.h"
 
 using namespace lex;
 
@@ -29,7 +29,9 @@ TEST_CASE("TextScanner читает символы с предпросмотро
 	REQUIRE(scanner.IsEnd());
 	REQUIRE(scanner.Peek() == '\0');
 
-	// Сдвиг за конец текста ничего не трогает и не ломает
+	/*
+	 * После конца текста позиция не меняется.
+	 */
 	scanner.Advance();
 	REQUIRE(scanner.IsEnd());
 }
@@ -43,19 +45,25 @@ TEST_CASE("TextScanner считает строки и колонки", "[TextSca
 	};
 
 	REQUIRE(scanner.GetLocation() == SourceLocation{ 1, 1 });
-	REQUIRE(advanceAndGetLocation() == SourceLocation{ 1, 2 }); // \n
-	REQUIRE(advanceAndGetLocation() == SourceLocation{ 2, 1 }); // b
-	REQUIRE(advanceAndGetLocation() == SourceLocation{ 2, 2 }); // \r
-	REQUIRE(advanceAndGetLocation() == SourceLocation{ 2, 3 }); // \n после \r
-	REQUIRE(advanceAndGetLocation() == SourceLocation{ 3, 1 }); // c
-	REQUIRE(advanceAndGetLocation() == SourceLocation{ 3, 2 }); // \r
-	REQUIRE(advanceAndGetLocation() == SourceLocation{ 4, 1 }); // d
-	REQUIRE(advanceAndGetLocation() == SourceLocation{ 4, 2 }); // EOF
+	REQUIRE(advanceAndGetLocation() == SourceLocation{ 1, 2 });
+	REQUIRE(advanceAndGetLocation() == SourceLocation{ 2, 1 });
+	REQUIRE(advanceAndGetLocation() == SourceLocation{ 2, 2 });
+
+	/*
+	 * В паре \r\n строка меняется только после \n.
+	 */
+	REQUIRE(advanceAndGetLocation() == SourceLocation{ 2, 3 });
+	REQUIRE(advanceAndGetLocation() == SourceLocation{ 3, 1 });
+	REQUIRE(advanceAndGetLocation() == SourceLocation{ 3, 2 });
+	REQUIRE(advanceAndGetLocation() == SourceLocation{ 4, 1 });
+	REQUIRE(advanceAndGetLocation() == SourceLocation{ 4, 2 });
 }
 
 TEST_CASE("TextScanner считает колонки в символах Unicode", "[TextScanner]")
 {
-	// буквы "ё" и "ж" занимает 2 байта в UTF-8.
+	/*
+	 * Буквы «ё» и «ж» занимают по 2 байта в UTF-8.
+	 */
 	TextScanner scanner("ёж!");
 	scanner.Advance();
 	scanner.Advance();

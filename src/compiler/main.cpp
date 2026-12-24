@@ -4,26 +4,62 @@
 #include <iostream>
 #include <span>
 #include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
 
-#include "Parser.h"
-#include "SourceFile.h"
-#include "VirtualMachine.h"
+#include "bytecode_utilities.h"
+
+#include "liblex/SourceFile.h"
+#include "libpipeline/Pipeline.h"
 
 int main(int argc, char** argv)
 {
-	if (argc != 2)
+	bool dumpBytecode = false;
+	std::string_view sourceFile;
+
+	const std::span args(argv, static_cast<std::size_t>(argc));
+	for (std::size_t i = 1; i < args.size(); ++i)
 	{
-		std::cerr << "Usage: compiler <source-file>\n";
+		const std::string_view argument(args[i]);
+
+		if (argument == "--dump-bytecode")
+		{
+			dumpBytecode = true;
+		}
+		else if (argument.starts_with('-'))
+		{
+			std::cerr << "Unknown option: " << argument << '\n';
+			return EXIT_FAILURE;
+		}
+		else if (sourceFile.empty())
+		{
+			sourceFile = argument;
+		}
+		else
+		{
+			std::cerr << "Too many arguments\n";
+			return EXIT_FAILURE;
+		}
+	}
+
+	if (sourceFile.empty())
+	{
+		std::cerr << "Usage: compiler [--dump-bytecode] <source-file>\n";
 		return EXIT_FAILURE;
 	}
 
 	try
 	{
-		const std::span args(argv, static_cast<std::size_t>(argc));
-		parse::Parser parser(lex::ReadSourceFile(args[1]));
-		const auto program = parser.ParseProgram();
-		vm::VirtualMachine machine(program, std::cin, std::cout);
-		machine.Run();
+		if (dumpBytecode)
+		{
+			bcutil::PrintBytecode(pipeline::Compile(lex::ReadSourceFile(sourceFile)));
+		}
+		else
+		{
+			pipeline::Run(lex::ReadSourceFile(sourceFile), std::cin, std::cout);
+		}
+
 		if (!std::cout.flush())
 		{
 			throw std::runtime_error("Output error");

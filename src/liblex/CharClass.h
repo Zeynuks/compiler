@@ -18,7 +18,9 @@ inline bool IsHexDigit(char ch)
 	return IsDecimalDigit(ch) || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
 }
 
-// Возвращает значение шестнадцатеричной цифры, проверенной функцией IsHexDigit.
+/**
+ * Возвращает значение шестнадцатеричной цифры, проверенной функцией IsHexDigit.
+ */
 inline char32_t HexDigitValue(char ch)
 {
 	if (IsDecimalDigit(ch))

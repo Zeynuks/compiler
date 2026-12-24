@@ -1,0 +1,9 @@
+;fun f() = 2;;
+fun main(): Int {
+    val n: Int = 3;
+    n * 2 + f();
+    f() + 1;
+    -(n + 4);
+    (println(n));
+    return 42;
+}

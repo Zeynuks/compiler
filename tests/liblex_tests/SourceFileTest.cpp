@@ -6,14 +6,16 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "SourceFile.h"
+#include "liblex/SourceFile.h"
 
 using namespace lex;
 
 namespace
 {
 
-// Создает временный файл с заданным содержимым и удаляет его при разрушении.
+/**
+ * Создает временный файл с заданным содержимым и удаляет его при разрушении.
+ */
 class TempFile
 {
 public:

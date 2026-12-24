@@ -1,18 +1,14 @@
 #include <filesystem>
-#include <fstream>
 #include <sstream>
 #include <string>
 
 #include <catch2/catch_test_macros.hpp>
-#include <catch2/matchers/catch_matchers_contains.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "liblex/SourceFile.h"
-#include "libparse/Parser.h"
-#include "libvm/VirtualMachine.h"
+#include "libpipeline/Pipeline.h"
 
 namespace fs = std::filesystem;
-using Program = std::vector<vm::Instruction>;
 
 [[nodiscard]] static fs::path ReplaceExtension(fs::path path, const std::string& extension)
 {
@@ -29,17 +25,12 @@ using Program = std::vector<vm::Instruction>;
 		inputStream.str(lex::ReadSourceFile(inputFile));
 	}
 
-	const std::string source = lex::ReadSourceFile(slopFile.string());
-	parse::Parser parser(source);
-	const Program program = parser.ParseProgram();
-
-	vm::VirtualMachine machine(program, inputStream, outputStream);
-	machine.Run();
+	pipeline::Run(lex::ReadSourceFile(slopFile), inputStream, outputStream);
 
 	return outputStream.str();
 }
 
-TEST_CASE("Acceptance tests for parser", "[Acceptance]")
+TEST_CASE("Приемочные тесты", "[Acceptance]")
 {
 	const fs::path testDir = fs::path(__FILE__).parent_path() / "programs";
 
@@ -57,7 +48,7 @@ TEST_CASE("Acceptance tests for parser", "[Acceptance]")
 
 			const bool expectError = fs::exists(errorFile);
 			const std::string testName = slopFile.stem().string();
-			DYNAMIC_SECTION("Test case: " << testName)
+			DYNAMIC_SECTION("Тест: " << testName)
 			{
 				try
 				{

@@ -1,0 +1,4 @@
+fun main() {
+    println(-(1 + missing));
+    other = 2;
+}

@@ -6,12 +6,16 @@
 namespace lex
 {
 
-enum class TokenType : uint8_t
+enum class TokenType : std::uint8_t
 {
-	// Конец входного текста
+	/*
+	 * Конец входного текста
+	 */
 	EndOfFile,
 
-	// Недопустимая лексема
+	/*
+	 * Недопустимая лексема
+	 */
 	Error,
 
 	Identifier,
@@ -19,17 +23,23 @@ enum class TokenType : uint8_t
 	DoubleLiteral,
 	CharLiteral,
 
-	// Части литерала строки: открывающая кавычка, фрагмент текста, закрывающая кавычка.
+	/*
+	 * Части литерала строки: открывающая кавычка, фрагмент текста, закрывающая кавычка.
+	 */
 	StringBegin,
 	StringText,
 	StringEnd,
 
-	// Подстановки в строке: "$name" и "${" ... "}"
+	/*
+	 * Подстановки в строке: "$name" и "${" ... "}"
+	 */
 	TemplateIdentifier,
 	TemplateBegin,
 	TemplateEnd,
 
-	// Ключевые слова.
+	/*
+	 * Ключевые слова.
+	 */
 	Break,
 	Continue,
 	Do,
@@ -46,7 +56,9 @@ enum class TokenType : uint8_t
 	Var,
 	While,
 
-	// Ключевые слова - в названия типов.
+	/*
+	 * Названия типов.
+	 */
 	IntType,
 	DoubleType,
 	BooleanType,
@@ -55,7 +67,9 @@ enum class TokenType : uint8_t
 	UnitType,
 	ArrayType,
 
-	// Операторы.
+	/*
+	 * Операторы.
+	 */
 	Plus,
 	Minus,
 	Multiply,
@@ -85,7 +99,9 @@ enum class TokenType : uint8_t
 	Increment,
 	Decrement,
 
-	// Скобки.
+	/*
+	 * Скобки.
+	 */
 	LeftParen,
 	RightParen,
 	LeftBrace,
@@ -93,12 +109,16 @@ enum class TokenType : uint8_t
 	LeftBracket,
 	RightBracket,
 
-	// Разделители
+	/*
+	 * Разделители
+	 */
 	Comma,
 	Colon,
 	Semicolon,
 
-	// Перевод строки, разделяющий инструкции
+	/*
+	 * Перевод строки, разделяющий инструкции
+	 */
 	Newline,
 };
 

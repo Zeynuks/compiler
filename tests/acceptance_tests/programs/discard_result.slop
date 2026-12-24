@@ -1,0 +1,10 @@
+fun value(): Int {
+    readInt();
+    99;
+    return 2;
+}
+
+fun main() {
+    println(40 + value());
+    println(readInt());
+}

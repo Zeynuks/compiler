@@ -1,5 +1,6 @@
 # Юзать `make BUILD_TYPE=Release` для смены типа сборки
 BUILD_TYPE = Debug
+THREADS = 4
 
 all: test
 
@@ -7,7 +8,7 @@ cmake:
 	cmake -S . -B build/$(BUILD_TYPE) -DCMAKE_BUILD_TYPE=$(BUILD_TYPE)
 
 build: cmake
-	cmake --build build/$(BUILD_TYPE) --parallel
+	cmake --build build/$(BUILD_TYPE) --parallel $(THREADS)
 
 test: build
 	LSAN_OPTIONS="suppressions=${PWD}/tests/leak-sanitizer-suppressions.txt" \

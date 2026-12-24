@@ -1,5 +1,6 @@
 #include "TextScanner.h"
 
+#include <cstddef>
 #include <utility>
 
 #include "CharClass.h"
@@ -12,9 +13,9 @@ TextScanner::TextScanner(std::string source)
 {
 }
 
-char TextScanner::Peek(size_t offset) const
+char TextScanner::Peek(std::size_t offset) const
 {
-	const size_t position = m_position + offset;
+	const std::size_t position = m_position + offset;
 	return position < m_source.size() ? m_source[position] : '\0';
 }
 
@@ -33,7 +34,7 @@ void TextScanner::Advance()
 	const char ch = m_source[m_position];
 	++m_position;
 
-	/*
+	/**
 	 * Переносы строк "\n", "\r\n" и "\r" увеличивают номер строки,
 	 * байты продолжения символа UTF-8 не меняют номер колонки.
 	 */
