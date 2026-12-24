@@ -24,7 +24,7 @@ struct TestCase
 };
 
 /**
- * Форматирует токен для сравнения в тестах, типо: "Identifier(x)", "IntLiteral(42)", "Plus"
+ * Форматирует токен для сравнения в тестах, например "Identifier(x)", "IntLiteral(42)", "Plus".
  */
 std::string FormatToken(const Token& token)
 {
@@ -783,6 +783,10 @@ TEST_CASE("Lexer пропускает однострочные коммента�
 		},
 		TestCase{
 			"a // comment\r\nb",
+			{ "Identifier(a)", "Newline", "Identifier(b)" },
+		},
+		TestCase{
+			"a // comment\rb",
 			{ "Identifier(a)", "Newline", "Identifier(b)" },
 		},
 		TestCase{
