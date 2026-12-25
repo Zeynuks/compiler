@@ -19,6 +19,11 @@ ValueType ValueType::GetInt()
 	return ValueType(INT_TYPE);
 }
 
+ValueType ValueType::GetDouble()
+{
+	return ValueType(DOUBLE_TYPE);
+}
+
 ValueType ValueType::GetBoolean()
 {
 	return ValueType(BOOLEAN_TYPE);
@@ -32,6 +37,16 @@ bool ValueType::IsUnit() const
 bool ValueType::IsInt() const
 {
 	return m_type == &INT_TYPE;
+}
+
+bool ValueType::IsDouble() const
+{
+	return m_type == &DOUBLE_TYPE;
+}
+
+bool ValueType::IsBoolean() const
+{
+	return m_type == &BOOLEAN_TYPE;
 }
 
 bool ValueType::IsSameAs(ValueType other) const

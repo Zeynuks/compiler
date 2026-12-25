@@ -1,9 +1,11 @@
 #include "VirtualMachine.h"
 
 #include <charconv>
+#include <cmath>
 #include <exception>
 #include <format>
 #include <istream>
+#include <limits>
 #include <memory>
 #include <ostream>
 #include <print>
@@ -73,7 +75,15 @@ Flow VirtualMachine::operator()(const op::Push& push)
 
 Flow VirtualMachine::operator()([[maybe_unused]] const op::Negate& negate)
 {
-	Push(-static_cast<std::int64_t>(std::get<std::int32_t>(Pop())));
+	const auto value = Pop();
+	if (const auto* number = std::get_if<double>(&value); number != nullptr)
+	{
+		Push(-*number);
+	}
+	else
+	{
+		Push(-static_cast<std::int64_t>(std::get<std::int32_t>(value)));
+	}
 	return Flow::Next;
 }
 
@@ -98,6 +108,38 @@ Flow VirtualMachine::operator()([[maybe_unused]] const op::Read& read)
 {
 	m_values.emplace_back(ReadByte());
 	return Flow::Next;
+}
+
+Flow VirtualMachine::operator()([[maybe_unused]] op::Not instruction)
+{
+	m_values.emplace_back(!std::get<bool>(Pop()));
+	return Flow::Next;
+}
+
+Flow VirtualMachine::operator()([[maybe_unused]] op::ToInt instruction)
+{
+	const double value = std::trunc(std::get<double>(Pop()));
+	if (!std::isfinite(value) || value < std::numeric_limits<std::int32_t>::min() || value > std::numeric_limits<std::int32_t>::max())
+	{
+		throw std::runtime_error("Int overflow");
+	}
+	m_values.emplace_back(static_cast<std::int32_t>(value));
+	return Flow::Next;
+}
+
+Flow VirtualMachine::operator()([[maybe_unused]] op::ToDouble instruction)
+{
+	m_values.emplace_back(static_cast<double>(std::get<std::int32_t>(Pop())));
+	return Flow::Next;
+}
+
+void VirtualMachine::Push(double value)
+{
+	if (!std::isfinite(value))
+	{
+		throw std::runtime_error("Double overflow");
+	}
+	m_values.emplace_back(value);
 }
 
 Value VirtualMachine::Pop()
@@ -237,13 +279,20 @@ Flow VirtualMachine::operator()(const op::JumpIfFalse& jump)
 	return std::get<bool>(Pop()) ? Flow::Next : (*this)(op::Jump{ jump.target });
 }
 
-Flow VirtualMachine::operator()([[maybe_unused]] const op::ReadInt& readInt)
+Flow VirtualMachine::operator()([[maybe_unused]] op::ReadDouble instruction)
 {
-	m_values.emplace_back(ReadInt());
+	m_values.emplace_back(ReadNumber<double>());
 	return Flow::Next;
 }
 
-std::int32_t VirtualMachine::ReadInt()
+Flow VirtualMachine::operator()([[maybe_unused]] const op::ReadInt& readInt)
+{
+	m_values.emplace_back(ReadNumber<std::int32_t>());
+	return Flow::Next;
+}
+
+template <typename T>
+T VirtualMachine::ReadNumber()
 {
 	std::string token;
 	*m_in >> token;
@@ -258,18 +307,27 @@ std::int32_t VirtualMachine::ReadInt()
 		return -1;
 	}
 
-	std::int32_t value = 0;
-	const auto* end = std::to_address(token.end());
-	const auto [ptr, ec] = std::from_chars(token.data(), end, value);
-
-	if (ec == std::errc::result_out_of_range)
+	constexpr bool isDouble = std::is_same_v<T, double>;
+	const char* start = token.data();
+	if constexpr (isDouble)
 	{
-		throw std::runtime_error("Int overflow");
+		if (token.starts_with('+') && !token.starts_with("+-"))
+		{
+			start = std::to_address(token.begin() + 1);
+		}
+	}
+	T value = 0;
+	const auto* end = std::to_address(token.end());
+	const auto [ptr, ec] = std::from_chars(start, end, value);
+
+	if (ec == std::errc::result_out_of_range && ptr == end)
+	{
+		throw std::runtime_error(isDouble ? "Double overflow" : "Int overflow");
 	}
 
-	if (ec != std::errc{} || ptr != end)
+	if (ec != std::errc{} || ptr != end || !std::isfinite(value))
 	{
-		throw std::runtime_error("Invalid integer input");
+		throw std::runtime_error(isDouble ? "Invalid double input" : "Invalid integer input");
 	}
 
 	return value;

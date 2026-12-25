@@ -69,6 +69,7 @@ private:
 	std::size_t EmitJumpIfFalse();
 	void Bind(std::size_t jump);
 	void EndLoop(std::size_t continueTarget);
+	void EmitLogical(ast::BinaryOperationExpression& expression);
 
 	std::vector<vm::Instruction> m_program;
 	std::unordered_map<const ast::AbstractVariableDeclaration*, Slot> m_slots;

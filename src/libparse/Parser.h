@@ -38,6 +38,8 @@ private:
 	std::vector<std::unique_ptr<ast::Statement>> ParseStatements();
 	std::unique_ptr<ast::Statement> ParseStatement();
 	std::unique_ptr<ast::Expression> ParseExpression();
+	std::unique_ptr<ast::Expression> ParseLogicalAndExpression();
+	std::unique_ptr<ast::Expression> ParseEqualityExpression();
 	std::unique_ptr<ast::Expression> ParseComparisonExpression();
 	std::unique_ptr<ast::Expression> ParseAdditiveExpression();
 	std::unique_ptr<ast::Expression> ParseMultiplicativeExpression();

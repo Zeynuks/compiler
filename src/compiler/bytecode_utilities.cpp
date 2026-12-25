@@ -83,6 +83,22 @@ std::string FormatInstruction(const vm::Instruction& instruction)
 		{
 			return "REMAINDER";
 		}
+		else if constexpr (std::is_same_v<T, vm::op::Not>)
+		{
+			return "NOT";
+		}
+		else if constexpr (std::is_same_v<T, vm::op::ReadDouble>)
+		{
+			return "READDOUBLE";
+		}
+		else if constexpr (std::is_same_v<T, vm::op::ToInt>)
+		{
+			return "TOINT";
+		}
+		else if constexpr (std::is_same_v<T, vm::op::ToDouble>)
+		{
+			return "TODOUBLE";
+		}
 		else if constexpr (std::is_same_v<T, vm::op::Equal>)
 		{
 			return "EQUAL";

@@ -1,16 +1,17 @@
 #pragma once
 
 #include <cstdint>
+#include <variant>
 
 #include "Expression.h"
 
 namespace ast
 {
 
-using LiteralValue = std::int32_t;
+using LiteralValue = std::variant<std::int32_t, double, bool>;
 
 /**
- * Литеральное значение (целое число).
+ * Литеральное значение.
  */
 class LiteralExpression final : public Expression
 {
