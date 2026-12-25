@@ -4,9 +4,10 @@
 
 namespace ast
 {
-Program::Program(Properties globals, Functions functions)
+Program::Program(Properties globals, Functions functions, std::vector<Declaration*> declarations)
 	: m_globals(std::move(globals))
 	, m_functions(std::move(functions))
+	, m_declarations(std::move(declarations))
 {
 }
 

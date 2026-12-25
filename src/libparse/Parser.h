@@ -5,11 +5,9 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 #include "libast/Program.h"
-#include "libast/declarations/AbstractFunctionDeclaration.h"
 #include "libast/declarations/FunctionDeclaration.h"
 #include "libast/declarations/PropertyDeclaration.h"
 #include "libast/expressions/Expression.h"
@@ -40,19 +38,21 @@ private:
 	std::vector<std::unique_ptr<ast::Statement>> ParseStatements();
 	std::unique_ptr<ast::Statement> ParseStatement();
 	std::unique_ptr<ast::Expression> ParseExpression();
+	std::unique_ptr<ast::Expression> ParseLogicalAndExpression();
+	std::unique_ptr<ast::Expression> ParseEqualityExpression();
+	std::unique_ptr<ast::Expression> ParseComparisonExpression();
 	std::unique_ptr<ast::Expression> ParseAdditiveExpression();
 	std::unique_ptr<ast::Expression> ParseMultiplicativeExpression();
 	std::unique_ptr<ast::Expression> ParsePrefixUnaryExpression();
 	std::unique_ptr<ast::Expression> ParsePrimaryExpression();
 	std::unique_ptr<ast::Expression> ParseLiteralOrGroup();
-	std::unique_ptr<ast::Expression> ParseArgument();
-	std::unique_ptr<ast::Expression> ParseCallSuffix(const ast::AbstractFunctionDeclaration& function, lex::SourceLocation location);
+	types::ValueType ParseValueType();
+	std::unique_ptr<ast::Expression> ParseCallSuffix(std::string_view name, lex::SourceLocation location);
 	std::unique_ptr<ast::PropertyDeclaration> ParsePropertyDeclaration();
 	std::unique_ptr<ast::ParameterDeclaration> ParseParameter();
 	std::unique_ptr<ast::Statement> ParseReturnStatement();
 	bool ParseSeparator();
 
-	void RequireInteger(const ast::Expression& expression) const;
 	void Advance();
 	bool Accept(lex::TokenType type);
 	void Expect(lex::TokenType type, std::string_view description) const;
@@ -66,7 +66,7 @@ private:
 	lex::Token m_token;
 	std::optional<lex::Token> m_nextToken;
 	std::size_t m_expressionDepth = 0;
-	std::unordered_map<std::string, const ast::FunctionDeclaration*> m_functions;
+	std::size_t m_blockDepth = 0;
 };
 
 } // namespace parse

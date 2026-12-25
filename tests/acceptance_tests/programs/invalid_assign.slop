@@ -1,0 +1,1 @@
+fun main() { var d: Double; d = 2 }

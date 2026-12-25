@@ -17,15 +17,19 @@ std::string FormatInstruction(const vm::Instruction& instruction)
 		}
 		else if constexpr (std::is_same_v<T, vm::op::Push>)
 		{
-			return std::format("PUSH {}", op.value);
+			return std::visit([](auto value) { return std::format("PUSH {}", value); }, op.value);
+		}
+		else if constexpr (std::is_same_v<T, vm::op::ReserveGlobals>)
+		{
+			return std::format("RESERVE_GLOBALS {}", op.count);
 		}
 		else if constexpr (std::is_same_v<T, vm::op::Load>)
 		{
-			return std::format("LOAD {}", op.index);
+			return std::format("LOAD {}{}", op.local ? "LOCAL " : "", op.index);
 		}
 		else if constexpr (std::is_same_v<T, vm::op::Store>)
 		{
-			return std::format("STORE {}", op.index);
+			return std::format("STORE {}{}", op.local ? "LOCAL " : "", op.index);
 		}
 		else if constexpr (std::is_same_v<T, vm::op::Negate>)
 		{
@@ -79,6 +83,50 @@ std::string FormatInstruction(const vm::Instruction& instruction)
 		{
 			return "REMAINDER";
 		}
+		else if constexpr (std::is_same_v<T, vm::op::Not>)
+		{
+			return "NOT";
+		}
+		else if constexpr (std::is_same_v<T, vm::op::ReadDouble>)
+		{
+			return "READDOUBLE";
+		}
+		else if constexpr (std::is_same_v<T, vm::op::ToInt>)
+		{
+			return "TOINT";
+		}
+		else if constexpr (std::is_same_v<T, vm::op::ToDouble>)
+		{
+			return "TODOUBLE";
+		}
+		else if constexpr (std::is_same_v<T, vm::op::Equal>)
+		{
+			return "EQUAL";
+		}
+		else if constexpr (std::is_same_v<T, vm::op::NotEqual>)
+		{
+			return "NOTEQUAL";
+		}
+		else if constexpr (std::is_same_v<T, vm::op::Less>)
+		{
+			return "LESS";
+		}
+		else if constexpr (std::is_same_v<T, vm::op::LessEqual>)
+		{
+			return "LESSEQUAL";
+		}
+		else if constexpr (std::is_same_v<T, vm::op::Greater>)
+		{
+			return "GREATER";
+		}
+		else if constexpr (std::is_same_v<T, vm::op::GreaterEqual>)
+		{
+			return "GREATEREQUAL";
+		}
+		else if constexpr (std::is_same_v<T, vm::op::JumpIfFalse>)
+		{
+			return std::format("JUMPIFFALSE {}", op.target);
+		}
 		throw std::runtime_error("Unknown instruction");
 	},
 		instruction.operation);
@@ -95,4 +143,4 @@ void PrintBytecode(const std::vector<vm::Instruction>& program)
 	}
 }
 
-} // namespace
+} // namespace bcutil

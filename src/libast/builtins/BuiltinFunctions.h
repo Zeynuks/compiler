@@ -13,6 +13,9 @@ extern const std::string ENTRY_POINT;
 extern const std::string PRINTLN;
 extern const std::string READ;
 extern const std::string READINT;
+extern const std::string READDOUBLE;
+extern const std::string TOINT;
+extern const std::string TODOUBLE;
 
 extern const std::vector<std::unique_ptr<const BuiltinFunction>> BUILTIN_FUNCTIONS;
 
