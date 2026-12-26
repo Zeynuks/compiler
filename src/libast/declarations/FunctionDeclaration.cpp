@@ -6,24 +6,12 @@ namespace ast
 {
 FunctionDeclaration::FunctionDeclaration(
 	std::string_view name,
-	std::string_view typeName,
 	std::vector<std::unique_ptr<ParameterDeclaration>>&& parameters,
 	Body body)
 	: AbstractFunctionDeclaration(name)
-	, m_typeName(typeName)
 	, m_parameters(std::move(parameters))
 	, m_body(std::move(body))
 {
-}
-
-bool FunctionDeclaration::HasTypeName() const
-{
-	return !m_typeName.empty();
-}
-
-const std::string& FunctionDeclaration::TypeName() const
-{
-	return m_typeName;
 }
 
 std::size_t FunctionDeclaration::ParameterCount() const
@@ -44,7 +32,7 @@ AbstractVariableDeclaration& FunctionDeclaration::Parameter(std::size_t index)
 Expression* FunctionDeclaration::ExpressionBody()
 {
 	auto* expression = std::get_if<std::unique_ptr<Expression>>(&m_body);
-	return expression ? expression->get() : nullptr;
+	return expression != nullptr ? expression->get() : nullptr;
 }
 
 BlockStatement& FunctionDeclaration::BlockBody()

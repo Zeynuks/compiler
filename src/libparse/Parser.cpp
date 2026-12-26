@@ -133,21 +133,16 @@ std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 		Fail("main must have no parameters");
 	}
 
-	std::string typeName;
+	const bool hasResultType = Accept(TokenType::Colon);
 	auto resultType = types::ValueType::GetUnit();
 
-	if (Accept(TokenType::Colon))
+	if (hasResultType)
 	{
 		if (Accept(TokenType::IntType))
 		{
-			typeName = "Int";
 			resultType = types::ValueType::GetInt();
 		}
-		else if (Accept(TokenType::UnitType))
-		{
-			typeName = "Unit";
-		}
-		else
+		else if (!Accept(TokenType::UnitType))
 		{
 			Unexpected("Int or Unit");
 		}
@@ -159,7 +154,7 @@ std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 	{
 		auto expression = ParseExpression();
 
-		if (typeName.empty())
+		if (!hasResultType)
 		{
 			resultType = expression->ResultType();
 		}
@@ -173,7 +168,6 @@ std::unique_ptr<ast::FunctionDeclaration> Parser::ParseFunctionDeclaration()
 
 	auto function = std::make_unique<ast::FunctionDeclaration>(
 		name,
-		typeName,
 		std::move(parameters),
 		std::move(body));
 
@@ -563,9 +557,7 @@ std::unique_ptr<ast::PropertyDeclaration> Parser::ParsePropertyDeclaration()
 
 	Match(TokenType::Colon);
 
-	Expect(TokenType::IntType);
-	const std::string typeName = "Int";
-	Advance();
+	Match(TokenType::IntType);
 
 	std::unique_ptr<ast::Expression> initializer;
 
@@ -581,7 +573,6 @@ std::unique_ptr<ast::PropertyDeclaration> Parser::ParsePropertyDeclaration()
 
 	auto declaration = std::make_unique<ast::PropertyDeclaration>(
 		name,
-		typeName,
 		isMutable,
 		std::move(initializer));
 
@@ -602,10 +593,7 @@ std::unique_ptr<ast::ParameterDeclaration> Parser::ParseParameter()
 	Match(TokenType::Colon);
 	Match(TokenType::IntType);
 
-	auto parameter = std::make_unique<ast::ParameterDeclaration>(name, "Int");
-	parameter->InitDeclaredType(types::ValueType::GetInt());
-
-	return parameter;
+	return std::make_unique<ast::ParameterDeclaration>(name);
 }
 
 /**

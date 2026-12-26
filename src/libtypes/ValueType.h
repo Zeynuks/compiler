@@ -17,10 +17,7 @@ public:
 	static ValueType GetUnit();
 	static ValueType GetInt();
 
-	bool IsUnit() const;
 	bool IsInt() const;
-
-	bool IsSameAs(ValueType other) const;
 
 	const std::string& TypeName() const;
 };
