@@ -38,8 +38,9 @@ add_library(
     expressions/FunctionCallExpression.cpp
     expressions/LiteralExpression.h
     expressions/LiteralExpression.cpp
-    expressions/UnaryMinusExpression.h
-    expressions/UnaryMinusExpression.cpp
+    expressions/UnaryOperation.h
+    expressions/UnaryOperationExpression.h
+    expressions/UnaryOperationExpression.cpp
     expressions/VariableExpression.cpp
     expressions/VariableExpression.h
 
@@ -52,6 +53,11 @@ add_library(
     statements/AssignmentStatement.cpp
     statements/AssignmentStatement.h
     statements/ReturnStatement.cpp
+    statements/IfStatement.h
+    statements/WhileStatement.h
+    statements/ForStatement.h
+    statements/BreakStatement.h
+    statements/ContinueStatement.h
     statements/ReturnStatement.h
 )
 

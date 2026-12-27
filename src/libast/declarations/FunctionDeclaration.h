@@ -24,19 +24,18 @@ public:
 	using Body = std::variant<std::unique_ptr<Expression>, std::unique_ptr<BlockStatement>>;
 
 private:
-	std::string m_typeName;
+	bool m_hasTypeName;
 	std::vector<std::unique_ptr<ParameterDeclaration>> m_parameters;
 	Body m_body;
 
 public:
 	explicit FunctionDeclaration(
 		std::string_view name,
-		std::string_view typeName,
+		bool hasTypeName,
 		std::vector<std::unique_ptr<ParameterDeclaration>>&& parameters,
 		Body body);
 
 	bool HasTypeName() const;
-	const std::string& TypeName() const;
 
 	std::size_t ParameterCount() const override;
 	const AbstractVariableDeclaration& Parameter(std::size_t index) const override;

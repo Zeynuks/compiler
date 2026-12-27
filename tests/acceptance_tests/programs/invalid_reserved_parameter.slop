@@ -1,0 +1,2 @@
+fun f(class: Int) {}
+fun main() {}

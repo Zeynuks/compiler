@@ -12,4 +12,4 @@ custom_enable_strict_warnings(compiler)
 custom_enable_clang_tidy(compiler)
 custom_enable_coverage(compiler)
 
-target_link_libraries(compiler PRIVATE libpipeline liblex libvm libast libcodegen libtypes)
+target_link_libraries(compiler PRIVATE libpipeline liblex libvm)

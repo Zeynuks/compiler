@@ -1,0 +1,19 @@
+var count: Int
+fun tick() = true
+fun hit(): Boolean {
+    count = count + 1
+    return tick()
+}
+
+fun main() {
+    var b: Boolean
+    println(b && hit())
+    println(!b || hit())
+    println(count)
+    println(true && hit() && false || hit())
+    println(count)
+    println(true || false && false)
+    println(1 + 2 * 3 >= 7 == !false)
+    println(false != true)
+    println(false && 1 / 0 > 0)
+}

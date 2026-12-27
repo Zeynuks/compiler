@@ -1,0 +1,28 @@
+var calls: Int
+fun bound(n: Int): Int {
+    calls = calls * 10 + n
+    return n
+}
+
+fun main() {
+    val i: Int = 99
+    for (i in bound(1)..bound(3)) {
+        if (i == 2) { continue }
+        var j: Int
+        while (true) {
+            j = j + 1
+            if (j == 1) { continue }
+            if (j > 2) { break }
+            println(i * 10 + j)
+        }
+    }
+    println(calls)
+    println(i)
+    for (n in 3..2) { println(0) }
+    for (n in 3..<3) { println(0) }
+    for (n in 2147483647..2147483647) {
+        println(n)
+        continue
+    }
+    for (n in 1..10) { println(n); break }
+}

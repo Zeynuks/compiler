@@ -1,0 +1,2 @@
+fun f(): Boolean { return 0 }
+fun main() {}

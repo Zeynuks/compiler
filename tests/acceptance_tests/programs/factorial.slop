@@ -1,0 +1,13 @@
+fun factorial(n: Int): Int {
+    val saved: Int = n
+    if (n <= 1) {
+        return 1
+    } else {
+        return factorial(n - 1) * saved
+    }
+}
+
+fun main() {
+    println(factorial(readInt()))
+    println(factorial(0))
+}

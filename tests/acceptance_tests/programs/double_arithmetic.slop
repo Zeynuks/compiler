@@ -1,0 +1,16 @@
+fun half(x: Double) = x / 2.0
+fun check(ok: Boolean): Boolean = !ok
+
+fun main() {
+    var d: Double
+    println(d)
+    d = half(readDouble()) + toDouble(2) * 1.5 - 1.0
+    println(d)
+    println(check(d < 0.0))
+    println(d != 1.0 && d >= 4.5 && d == 4.5)
+    println(toInt(-d))
+    println(toInt(2147483647.9))
+    println(toInt(-2147483648.9))
+    println(readDouble())
+    println(readDouble())
+}

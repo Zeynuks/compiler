@@ -9,16 +9,8 @@ namespace ast
  */
 class ParameterDeclaration final : public AbstractVariableDeclaration
 {
-	std::string m_typeName;
-	AstAttribute<types::ValueType> m_declaredType;
-
 public:
-	explicit ParameterDeclaration(std::string_view name, std::string_view typeName);
-
-	const std::string& TypeName() const;
-
-	types::ValueType DeclaredType() const;
-	void InitDeclaredType(types::ValueType type);
+	explicit ParameterDeclaration(std::string_view name, types::ValueType type);
 
 	bool IsMutable() const override { return true; }
 	void Accept(IAstVisitor& visitor) override;

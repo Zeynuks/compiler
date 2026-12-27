@@ -1,0 +1,11 @@
+var calls: Int
+fun fib(n: Int): Int {
+    calls = calls + 1
+    if (n < 2) { return n }
+    return fib(n - 1) + fib(n - 2)
+}
+
+fun main() {
+    println(fib(readInt()))
+    println(calls)
+}

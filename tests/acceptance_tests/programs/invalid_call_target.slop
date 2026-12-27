@@ -1,0 +1,2 @@
+fun f() = 0
+fun main() { f() = 1 }

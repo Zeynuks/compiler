@@ -1,0 +1,2 @@
+fun f(): Double = 1
+fun main() {}

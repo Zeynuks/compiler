@@ -11,22 +11,20 @@ static std::vector<std::unique_ptr<const BuiltinFunction>> MakeBuiltinFunctions(
 {
 	std::vector<std::unique_ptr<const BuiltinFunction>> results;
 
-	std::vector<BuiltinFunctionParameter> printlnParameters;
-	printlnParameters.emplace_back("value", types::ValueType::GetInt());
-	results.push_back(std::make_unique<const BuiltinFunction>(
-		PRINTLN,
-		std::move(printlnParameters),
-		types::ValueType::GetUnit()));
+	using types::ValueType;
+	using Parameters = std::vector<BuiltinFunctionParameter>;
+	const auto integer = ValueType::GetInt();
+	const auto real = ValueType::GetDouble();
 
 	results.push_back(std::make_unique<const BuiltinFunction>(
-		READ,
-		std::vector<BuiltinFunctionParameter>{},
-		types::ValueType::GetInt()));
-
+		PRINTLN, Parameters{ BuiltinFunctionParameter("value", integer) }, ValueType::GetUnit()));
+	results.push_back(std::make_unique<const BuiltinFunction>(READ, Parameters{}, integer));
+	results.push_back(std::make_unique<const BuiltinFunction>(READINT, Parameters{}, integer));
+	results.push_back(std::make_unique<const BuiltinFunction>(READDOUBLE, Parameters{}, real));
 	results.push_back(std::make_unique<const BuiltinFunction>(
-		READINT,
-		std::vector<BuiltinFunctionParameter>{},
-		types::ValueType::GetInt()));
+		TOINT, Parameters{ BuiltinFunctionParameter("value", real) }, integer));
+	results.push_back(std::make_unique<const BuiltinFunction>(
+		TODOUBLE, Parameters{ BuiltinFunctionParameter("value", integer) }, real));
 
 	return results;
 }
@@ -35,6 +33,9 @@ const std::string ENTRY_POINT = "main";
 const std::string PRINTLN = "println";
 const std::string READ = "read";
 const std::string READINT = "readInt";
+const std::string READDOUBLE = "readDouble";
+const std::string TOINT = "toInt";
+const std::string TODOUBLE = "toDouble";
 
 const std::vector<std::unique_ptr<const BuiltinFunction>> BUILTIN_FUNCTIONS = MakeBuiltinFunctions();
 

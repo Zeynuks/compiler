@@ -1,0 +1,2 @@
+fun f(): Unit { return println(1) }
+fun main() {}
